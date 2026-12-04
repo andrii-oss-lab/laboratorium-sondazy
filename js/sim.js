@@ -90,7 +90,7 @@ function rho(nResp, yResp) {
   return cov / Math.sqrt(f * (1 - f) * PRAWDA * (1 - PRAWDA));
 }
 
-/* Trzy sondaże z zadania 4 (parametry jak na slajdzie). */
+/* Trzy sondaże z zadania 5 (parametry jak na slajdzie). */
 export const SONDAZE_Z4 = {
   A: () => linkProbs(4500, 3),
   B: () => kwotyProbs(800, 1.5),

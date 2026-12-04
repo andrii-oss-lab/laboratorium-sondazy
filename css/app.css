@@ -486,3 +486,30 @@ fieldset.choices-wrap > legend { font-weight: 600; margin-bottom: 8px; padding: 
 .screen .article p { font-size: 30px; line-height: 1.6; }
 
 .side-title { font-family: var(--font); font-size: 16px; font-weight: 600; margin: 0; color: var(--green-d); }
+
+/* cel etapu i zadanie „Ułóż ankietę” */
+.goal { margin: 10px 0 0; padding: 8px 12px; background: var(--mint); border-radius: 10px; color: var(--green-d); font-size: 15px; max-width: 80ch; }
+.order-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.order-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; }
+.order-item.ok { border-color: var(--green); background: var(--mint); }
+.order-item.bad { border-color: var(--red); background: var(--red-bg); }
+.order-num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 600; flex: none; }
+.order-text { flex: 1; }
+.order-btns { display: flex; gap: 6px; flex: none; }
+.order-btns .btn { min-width: 40px; font-size: 18px; }
+.order-mark .ico { color: var(--green); }
+.order-item.bad .order-mark .ico { color: var(--red); }
+.how { margin: 0 0 18px; padding-left: 22px; color: var(--soft); }
+.how li { margin-bottom: 4px; }
+.grid-wybor { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+.screen .result-card.wybor h3 { font-size: 19px; font-weight: 500; }
+.screen .result-card.wybor .answer { font-size: 17px; }
+/* przy 12 zadaniach pokazujemy nazwę tylko bieżącego kroku */
+@media (max-width: 1700px) {
+  .step:has(.step-num):not([aria-current]) .step-name { display: none; }
+  .step:has(.step-num):not([aria-current]) { padding-right: 6px; }
+}
+/* stan po odsłonięciu ma pierwszeństwo przed zaznaczeniem */
+.opt.correct, .opt.correct:has(input:checked) { border-color: var(--green); background: var(--mint); }
+.opt.wrong, .opt.wrong:has(input:checked) { border-color: var(--red); background: var(--red-bg); }
+.opt.wrong:has(input:checked) .opt-mark { border-color: var(--red); background: radial-gradient(circle, var(--red) 45%, transparent 50%); }

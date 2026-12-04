@@ -1,12 +1,12 @@
-// Strona uczestnika: dołączenie, eksperyment, zadania 1–9 zgodne ze slajdami i asystent AI.
+// Strona uczestnika: dołączenie, eksperyment, zadania 1–12 zgodne ze slajdami i asystent AI.
 
 import { polacz, maFirebase, POKOJ_RE, TS } from './store.js';
 import { DOMYSLNY_POKOJ, ASYSTENT_TIMEOUT_S } from './config.js';
-import { ETAPY, etap, etapLabel, START, Z1, Z2, Z3, Z4, Z5, Z6, Z7, Z8, QUIZ, COUPER, BLEDY, quizId } from './content.js';
+import { ETAPY, etap, etapLabel, START, LICZBY, KLASYFIKACJA, ZRODLA, OBCIAZENIE, FLAGI, EXCEL, NAPRAW, DANE, KOLEJNOSC, kolejnoscPoprawna, NARZEDZIA, AI_ANKIETA, QUIZ, COUPER, BLEDY, quizId } from './content.js';
 import { h, $, clear, toast, ikona, pl, proc, calk, store as trwaly, kartaStore, debounce } from './ui.js';
 // W trybie demo sesja żyje w karcie (każda karta = osobny uczestnik), w trybie Firebase w przeglądarce.
 const store = maFirebase() ? trwaly : kartaStore;
-import { odsloniete, punkty, ranking, sprawdzZ6, punktyQuiz } from './wyniki.js';
+import { odsloniete, punkty, ranking, sprawdzExcel, punktyQuiz, trafieniaKolejnosci } from './wyniki.js';
 import { porownanie, wykresSymulacji } from './widoki.js';
 import { diagnoza, liczbaOstrzezen } from './doctor.js';
 import { odpowiedzBazy } from './kb.js';
@@ -37,14 +37,17 @@ function stanSolo() {
     otwarte: Object.fromEntries(ETAPY.map(e => [e.id, true])),
     odsloniete: {
       start: false,
-      z1: per(Z1.pytania, 'z1', v => v != null),
-      z2: per(Z2, 'z2', v => v?.p != null && v?.t != null),
-      z3: per(Z3, 'z3', v => v != null),
-      z4: !!(m('z4').naj && m('z4').min),
-      z5: !!m('z5').sprawdzone,
-      z6: !!m('z6').pokaz,
-      z7: !!m('z7').t,
-      z8: !!m('z8').t,
+      liczby: per(LICZBY.pytania, 'liczby', v => v != null),
+      couper: per(KLASYFIKACJA, 'couper', v => v?.p != null && v?.t != null),
+      zrodla: per(ZRODLA, 'zrodla', v => v != null),
+      obciazenie: !!(m('obciazenie').naj && m('obciazenie').min),
+      flagi: !!m('flagi').sprawdzone,
+      excel: !!m('excel').pokaz,
+      napraw: !!m('napraw').t,
+      dane: DANE.profile.every(x => m('dane')[x.id] != null),
+      kolejnosc: !!m('kolejnosc').sprawdzone,
+      narzedzia: NARZEDZIA.sytuacje.every(x => m('narzedzia')[x.id] != null),
+      ai: AI_ANKIETA.sytuacje.every(x => m('ai')[x.id] != null),
     },
     quiz: S.quizSolo?.quiz, quizStarty: S.quizSolo?.starty,
   };
@@ -69,7 +72,8 @@ function ekranDolaczenia(pokoj, nick) {
   const form = h('form.card.join-card', { novalidate: true, onsubmit: e => { e.preventDefault(); wyslij(false); } },
     h('p.eyebrow', 'Metoda reprezentacyjna · temat 10'),
     h('h1', 'Laboratorium sondaży'),
-    h('p.lead', 'Ćwiczenia na żywo do prezentacji „Sondaże internetowe: rodzaje i reprezentatywność”. Odpowiadasz u siebie, a wyniki całej sali widać na ekranie.'),
+    h('p.lead', 'Ćwiczenia na żywo do prezentacji „Sondaże internetowe: rodzaje i reprezentatywność”.'),
+    h('ol.how', h('li', 'Podaj pseudonim i kod pokoju ze slajdu.'), h('li', 'Strona sama przechodzi do zadania, które omawiamy. Odpowiadasz u siebie.'), h('li', 'Wyniki całej sali widać na ekranie. Przy Excelu pomaga asystent AI.')),
     h('div.field', h('label', { for: 'nick' }, 'Pseudonim'), fNick, h('small.hint', 'Widoczny w rankingu. Nie podawaj nazwiska, jeśli nie chcesz.')),
     h('div.field', h('label', { for: 'pokoj' }, 'Kod pokoju'), fPokoj, h('small.hint', 'Podają go prowadzący na slajdzie.')),
     blad,
@@ -166,7 +170,7 @@ function renderStepper() {
 }
 function czyZrobione(id) {
   const m = moje(id);
-  if (id === 'z9') return !!S.odp?.quiz && Object.values(S.odp.quiz).some(q => q?.[uid()]);
+  if (id === 'quiz') return !!S.odp?.quiz && Object.values(S.odp.quiz).some(q => q?.[uid()]);
   if (id === 'powrot') return false;
   if (id === 'start') return moje('start2')?.y != null;
   return m != null && (typeof m !== 'object' || Object.keys(m).length > 0);
@@ -208,7 +212,8 @@ function idz(id, { cicho = false } = {}) {
       h('p.eyebrow', e.czesc),
       tytul,
       h('p.meta', h('span.chip', e.czas), e.forma ? h('span.chip', e.forma) : null,
-        !S.solo && stan().etap === id ? h('span.chip.live', 'teraz na zajęciach') : null)),
+        !S.solo && stan().etap === id ? h('span.chip.live', 'teraz na zajęciach') : null),
+      e.cel ? h('p.goal', h('b', 'Po co: '), e.cel) : null),
     body, stopka));
   S.ui = STAGES[id](body, stopka);
   odswiez();
@@ -273,26 +278,27 @@ const STAGES = {
         return h('div', h('p.strong', { 'aria-hidden': 'true' }, q.t), r);
       });
       const blad = h('p.form-error', { role: 'alert', hidden: true });
-      clear(krok1, h('h3', 'Krótka ankieta (dobrowolna)'), h('p.muted', '6 pytań, ok. 2 minut.'),
+      clear(krok1, h('h3', `${START.tytul} (dobrowolna)`), h('p.muted', '6 pytań, ok. 2 minut.'),
         h('form.survey-pick', { onsubmit: e => {
           e.preventDefault();
           const brak = START.dobrowolna.filter(q => wybory[q.id] == null);
           if (brak.length) { blad.textContent = `Brakuje odpowiedzi: ${brak.length}.`; blad.hidden = false; return; }
-          ustaw('start', { udzial: true, ...wybory, t: TS }).then(ok => ok && toast('Dziękujemy za wypełnienie ankiety!', 'ok'));
+          // zapisujemy tylko to, co analizujemy (minimalizacja danych); pytania tła służą jako kamuflaż
+          ustaw('start', { udzial: true, y: wybory.y, k: wybory.k, t: TS }).then(ok => ok && toast('Dziękujemy za wypełnienie ankiety!', 'ok'));
         } }, pola, blad, h('div.actions', h('button.btn.primary', { type: 'submit' }, 'Wyślij ankietę'), h('button.btn.ghost', { type: 'button', onclick: () => { formularz = false; ustaw('start', { udzial: false, t: TS }); } }, 'Jednak pomijam'))));
     };
     const renderKrok1 = m => {
       if (formularz && !m?.udzial) return;
-      if (m?.udzial === true) return clear(krok1, h('h3', 'Krótka ankieta (dobrowolna)'), feedback(true, 'Dziękujemy, ankieta wysłana.', null));
-      if (m?.udzial === false) return clear(krok1, h('h3', 'Krótka ankieta (dobrowolna)'), h('p', 'W porządku, ankietę pominięto.'),
+      if (m?.udzial === true) return clear(krok1, h('h3', `${START.tytul} (dobrowolna)`), feedback(true, 'Dziękujemy, ankieta wysłana.', null));
+      if (m?.udzial === false) return clear(krok1, h('h3', `${START.tytul} (dobrowolna)`), h('p', 'W porządku, ankietę pominięto.'),
         jawne('start') ? null : h('button.btn.small.ghost', { type: 'button', onclick: () => { formularz = true; pokazFormularz(); } }, 'Jednak wypełnię'));
-      clear(krok1, h('h3', 'Krótka ankieta (dobrowolna)'),
-        h('p', '6 krótkich pytań o Twoje zwyczaje, ok. 2 minut. Możesz ją pominąć.'),
+      clear(krok1, h('h3', `${START.tytul} (dobrowolna)`),
+        h('p', '6 krótkich pytań o to, jak korzystasz z internetu, ok. 1–2 minut. Możesz ją pominąć.'),
         h('div.actions', h('button.btn.primary', { type: 'button', onclick: () => { formularz = true; pokazFormularz(); } }, 'Wypełnię'),
           h('button.btn.ghost', { type: 'button', onclick: () => ustaw('start', { udzial: false, t: TS }) }, 'Nie, dziękuję')));
     };
-    const rY = radio('k2-y', ['Tak', 'Nie'], i => zapisz('start2', { y: i }), { legend: START.pytanie, klasa: 'seg' });
-    const rK = radio('k2-k', ['Tak', 'Nie'], i => zapisz('start2', { k: i }), { legend: START.kontrolne, klasa: 'seg' });
+    const rY = radio('k2-y', START.opcjeY, i => zapisz('start2', { y: i }), { legend: START.pytanie, klasa: 'seg' });
+    const rK = radio('k2-k', START.opcjeK, i => zapisz('start2', { k: i }), { legend: START.kontrolne, klasa: 'seg' });
     krok2.append(h('p.eyebrow', 'Pytanie do wszystkich'), h('h3', 'Dwa pytania, 10 sekund. Odpowiadają wszyscy na sali.'),
       h('div.stack', h('div', h('p.strong', START.pytanie), rY), h('div', h('p.strong', START.kontrolne), rK)));
     return {
@@ -314,10 +320,10 @@ const STAGES = {
     };
   },
 
-  z1(body, stopka) {
+  liczby(body, stopka) {
     body.append(h('p.lead', 'Przy każdym pytaniu wybierz jeden przedział. Odpowiedź odsłonimy po głosowaniu.'));
-    const wiersze = Z1.pytania.map(q => {
-      const r = radio(`z1-${q.id}`, Z1.przedzialy, i => zapisz('z1', { [q.id]: i }), { legend: q.tekst, klasa: 'row4' });
+    const wiersze = LICZBY.pytania.map(q => {
+      const r = radio(`liczby-${q.id}`, LICZBY.przedzialy, i => zapisz('liczby', { [q.id]: i }), { legend: q.tekst, klasa: 'row4' });
       const fb = h('div');
       const wyn = h('div');
       body.append(h('section.card.question', h('h3', h('span.tag', q.id), ' ', q.tekst), r, fb, wyn));
@@ -325,14 +331,14 @@ const STAGES = {
     });
     return {
       update() {
-        const m = moje('z1') || {};
+        const m = moje('liczby') || {};
         for (const { q, r, fb, wyn } of wiersze) {
-          const j = jawne('z1', q.id);
+          const j = jawne('liczby', q.id);
           r.sync(m[q.id] ?? null, { zablokuj: j, dobra: j ? q.dobra : null });
           clear(fb); clear(wyn);
           if (j) {
             fb.append(feedback(m[q.id] === q.dobra, `${q.wynik} (${q.zrodlo})`, q.komentarz));
-            if (!S.solo) wyn.append(h('details.class-results', h('summary', 'Jak głosowała sala'), wynikiEtapuJeden('z1', q.id)));
+            if (!S.solo) wyn.append(h('details.class-results', h('summary', 'Jak głosowała sala'), wynikiEtapuJeden('liczby', q.id)));
           }
         }
         const n = Object.keys(m).length;
@@ -341,16 +347,16 @@ const STAGES = {
     };
   },
 
-  z2(body, stopka) {
+  couper(body, stopka) {
     body.append(
       h('p.lead', 'Dla każdego badania: probabilistyczne czy nie? Który typ według Coupera (1–8)? Pracujcie w parach.'),
       h('details.cheat', h('summary', 'Ściąga: typologia Coupera (2000)'),
         h('div.grid-2',
           h('div', h('h4', 'Nieprobabilistyczne'), h('ol', COUPER.filter(t => !t.prob).map(t => h('li', { value: t.t }, t.nazwa)))),
           h('div', h('h4', 'Probabilistyczne'), h('ol', { start: 4 }, COUPER.filter(t => t.prob).map(t => h('li', { value: t.t }, t.nazwa)))))));
-    const wiersze = Z2.map(c => {
-      const prob = radio(`z2p-${c.id}`, ['Probabilistyczne', 'Nieprobabilistyczne'], i => zapisz('z2', { [`${c.id}/p`]: i === 0 }), { legend: `Badanie ${c.id}: rodzaj doboru`, klasa: 'seg' });
-      const sel = h('select', { 'aria-label': `Badanie ${c.id}: typ Coupera`, onchange: e => zapisz('z2', { [`${c.id}/t`]: e.target.value ? Number(e.target.value) : null }) },
+    const wiersze = KLASYFIKACJA.map(c => {
+      const prob = radio(`z2p-${c.id}`, ['Probabilistyczne', 'Nieprobabilistyczne'], i => zapisz('couper', { [`${c.id}/p`]: i === 0 }), { legend: `Badanie ${c.id}: rodzaj doboru`, klasa: 'seg' });
+      const sel = h('select', { 'aria-label': `Badanie ${c.id}: typ Coupera`, onchange: e => zapisz('couper', { [`${c.id}/t`]: e.target.value ? Number(e.target.value) : null }) },
         h('option', { value: '' }, 'Typ Coupera…'),
         h('optgroup', { label: 'Nieprobabilistyczne' }, COUPER.filter(t => !t.prob).map(t => h('option', { value: t.t }, `${t.t}. ${t.nazwa}`))),
         h('optgroup', { label: 'Probabilistyczne' }, COUPER.filter(t => t.prob).map(t => h('option', { value: t.t }, `${t.t}. ${t.nazwa}`))));
@@ -360,11 +366,11 @@ const STAGES = {
     });
     return {
       update() {
-        const m = moje('z2') || {};
+        const m = moje('couper') || {};
         let n = 0;
         for (const { c, prob, sel, fb } of wiersze) {
           const a = m[c.id] || {};
-          const j = jawne('z2', c.id);
+          const j = jawne('couper', c.id);
           if (a.p != null && a.t != null) n++;
           prob.sync(a.p == null ? null : a.p ? 0 : 1, { zablokuj: j, dobra: j ? (c.prob ? 0 : 1) : null });
           if (document.activeElement !== sel) sel.value = a.t ?? '';
@@ -374,41 +380,41 @@ const STAGES = {
           clear(fb);
           if (j) fb.append(feedback(a.p === c.prob && Number(a.t) === c.typ, c.klucz, c.why));
         }
-        statusStopki(stopka, n === Z2.length, 'Wszystkie badania sklasyfikowane.', `Sklasyfikowane: ${n} z ${Z2.length}.`);
+        statusStopki(stopka, n === KLASYFIKACJA.length, 'Wszystkie badania sklasyfikowane.', `Sklasyfikowane: ${n} z ${KLASYFIKACJA.length}.`);
       },
     };
   },
 
-  z3(body, stopka) {
+  zrodla(body, stopka) {
     body.append(h('p.lead', 'Gdzie gubimy populację? Pokrycie, dobór, braki odpowiedzi czy pomiar?'),
       h('figure.tse', { 'aria-label': 'Cztery miejsca, w których tracimy populację' },
         ['Populacja', 'Operat', 'Próba', 'Respondenci', 'Odpowiedzi'].map((t, i) => h('div.tse-step', h('b', t), i ? h('small', BLEDY[i - 1]) : h('small', 'kogo chcemy opisać')))));
-    const wiersze = Z3.map((s, k) => {
-      const r = radio(`z3-${s.id}`, BLEDY, i => zapisz('z3', { [s.id]: i }), { legend: s.opis, klasa: 'row4' });
+    const wiersze = ZRODLA.map((s, k) => {
+      const r = radio(`zrodla-${s.id}`, BLEDY, i => zapisz('zrodla', { [s.id]: i }), { legend: s.opis, klasa: 'row4' });
       const fb = h('div');
       body.append(h('section.card.question', h('h3', h('span.tag', String(k + 1)), ' ', s.opis), r, fb));
       return { s, r, fb };
     });
     return {
       update() {
-        const m = moje('z3') || {};
+        const m = moje('zrodla') || {};
         for (const { s, r, fb } of wiersze) {
-          const j = jawne('z3', s.id);
+          const j = jawne('zrodla', s.id);
           r.sync(m[s.id] ?? null, { zablokuj: j, dobra: j ? s.dobra : null });
           clear(fb);
           if (j) fb.append(feedback(m[s.id] === s.dobra, s.klucz, s.why));
         }
         const n = Object.keys(m).length;
-        statusStopki(stopka, n === Z3.length, 'Wszystkie odpowiedzi zapisane.', `Odpowiedzi: ${n} z ${Z3.length}.`);
+        statusStopki(stopka, n === ZRODLA.length, 'Wszystkie odpowiedzi zapisane.', `Odpowiedzi: ${n} z ${ZRODLA.length}.`);
       },
     };
   },
 
-  z4(body, stopka) {
-    body.append(h('p.lead', `Trzy sondaże zadają to samo pytanie: ${Z4.pytanie} Ułóżcie je od najbardziej do najmniej obciążonego.`),
-      h('div.grid-3', Z4.sondaze.map(s => h('div.card.survey', h('p.eyebrow', `Sondaż ${s.id}`), h('p.survey-n', `N = ${calk(s.n)}`), h('p', s.opis)))));
-    const rNaj = radio('z4-naj', ['A', 'B', 'C'], i => zapisz('z4', { naj: 'ABC'[i] }), { legend: 'Najbardziej obciążony', klasa: 'seg' });
-    const rMin = radio('z4-min', ['A', 'B', 'C'], i => zapisz('z4', { min: 'ABC'[i] }), { legend: 'Najmniej obciążony', klasa: 'seg' });
+  obciazenie(body, stopka) {
+    body.append(h('p.lead', `Trzy sondaże zadają to samo pytanie: ${OBCIAZENIE.pytanie} Ułóżcie je od najbardziej do najmniej obciążonego.`),
+      h('div.grid-3', OBCIAZENIE.sondaze.map(s => h('div.card.survey', h('p.eyebrow', `Sondaż ${s.id}`), h('p.survey-n', `N = ${calk(s.n)}`), h('p', s.opis)))));
+    const rNaj = radio('obciazenie-naj', ['A', 'B', 'C'], i => zapisz('obciazenie', { naj: 'ABC'[i] }), { legend: 'Najbardziej obciążony', klasa: 'seg' });
+    const rMin = radio('obciazenie-min', ['A', 'B', 'C'], i => zapisz('obciazenie', { min: 'ABC'[i] }), { legend: 'Najmniej obciążony', klasa: 'seg' });
     const fb = h('div');
     body.append(h('section.card.question.grid-2',
       h('div', h('h3', 'Najbardziej obciążony'), rNaj),
@@ -420,11 +426,11 @@ const STAGES = {
     let wynik = null;
     const uruchom = () => {
       wynik = Object.fromEntries(['A', 'B', 'C'].map(id => [id, SIM.sondazZ4(id)]));
-      ustaw('z4sim', { A: wynik.A.est, B: wynik.B.est, C: wynik.C.est, t: TS });
+      ustaw('symulacje', { A: wynik.A.est, B: wynik.B.est, C: wynik.C.est, t: TS });
       rysujSim();
     };
     const rysujSim = () => {
-      const odbl = jawne('z4');
+      const odbl = jawne('obciazenie');
       clear(simBox,
         h('h3', 'Sprawdź w symulatorze'),
         h('p', `Populacja: ${calk(SIM.N)} dorosłych. Struktura wieku i korzystanie z AI jak w arkuszu 3 w Excelu. Każde kliknięcie to nowe losowanie, a wynik trafia na ekran sali.`),
@@ -443,53 +449,53 @@ const STAGES = {
     body.append(laboratoriumSwobodne());
     return {
       update() {
-        const m = moje('z4') || {};
-        const j = jawne('z4');
+        const m = moje('obciazenie') || {};
+        const j = jawne('obciazenie');
         rNaj.sync(m.naj ? 'ABC'.indexOf(m.naj) : null, { zablokuj: j, dobra: j ? 0 : null });
         rMin.sync(m.min ? 'ABC'.indexOf(m.min) : null, { zablokuj: j, dobra: j ? 2 : null });
         clear(fb);
-        if (j) fb.append(feedback(m.naj === 'A' && m.min === 'C', Z4.klucz, Z4.why));
+        if (j) fb.append(feedback(m.naj === 'A' && m.min === 'C', OBCIAZENIE.klucz, OBCIAZENIE.why));
         rysujSim();
         statusStopki(stopka, !!(m.naj && m.min), j ? 'Teraz uruchom symulację i porównaj z resztą sali.' : 'Głos zapisany. Czekamy na odsłonięcie odpowiedzi.', 'Wybierz najbardziej i najmniej obciążony sondaż.');
       },
     };
   },
 
-  z5(body, stopka) {
+  flagi(body, stopka) {
     body.append(h('p.lead', 'Kliknij każdy fragment notki, który jest czerwoną flagą. Potem zaznacz, czego w niej brakuje. Szukajcie co najmniej pięciu.'));
     const spany = {};
     const fragment = cz => {
       const id = cz.f || cz.n;
       if (!id) return cz.t;
       const b = h('button.flag', { type: 'button', 'aria-pressed': 'false', onclick: () => {
-        if (jawne('z5')) return;
-        const m = moje('z5') || {};
-        zapisz('z5', { [`f/${id}`]: m.f?.[id] ? null : true });
+        if (jawne('flagi')) return;
+        const m = moje('flagi') || {};
+        zapisz('flagi', { [`f/${id}`]: m.f?.[id] ? null : true });
       } }, cz.t);
       spany[id] = b;
       return b;
     };
     const notka = h('div.card.article',
       h('p.eyebrow', 'Fikcyjny przykład'),
-      h('h3.article-title', Z5.naglowek.map(fragment)),
-      h('p', Z5.tresc.map(fragment)));
-    const braki = Z5.braki.map(b => {
-      const inp = h('input', { type: 'checkbox', onchange: e => zapisz('z5', { [`b/${b.id}`]: e.target.checked || null }) });
+      h('h3.article-title', FLAGI.naglowek.map(fragment)),
+      h('p', FLAGI.tresc.map(fragment)));
+    const braki = FLAGI.braki.map(b => {
+      const inp = h('input', { type: 'checkbox', onchange: e => zapisz('flagi', { [`b/${b.id}`]: e.target.checked || null }) });
       return { b, inp, l: h('label.check', inp, ' ', b.t) };
     });
-    const sprawdz = S.solo ? h('button.btn.primary', { type: 'button', onclick: () => zapisz('z5', { sprawdzone: true }) }, 'Sprawdź') : null;
+    const sprawdz = S.solo ? h('button.btn.primary', { type: 'button', onclick: () => zapisz('flagi', { sprawdzone: true }) }, 'Sprawdź') : null;
     const fb = h('div');
     body.append(...[notka, h('fieldset.card.question', h('legend', 'Czego brakuje w notce?'), h('div.checks', braki.map(x => x.l))), sprawdz, fb].filter(Boolean));
     return {
       update() {
-        const m = moje('z5') || {};
-        const j = jawne('z5');
+        const m = moje('flagi') || {};
+        const j = jawne('flagi');
         let n = 0;
         for (const [id, b] of Object.entries(spany)) {
           const zazn = !!m.f?.[id];
           b.setAttribute('aria-pressed', String(zazn));
           b.disabled = j;
-          const flaga = !!Z5.flagi[id];
+          const flaga = !!FLAGI.flagi[id];
           if (zazn) n++;
           b.classList.toggle('found', j && flaga && zazn);
           b.classList.toggle('missed', j && flaga && !zazn);
@@ -504,31 +510,31 @@ const STAGES = {
         clear(fb);
         if (j) {
           fb.append(h('div.feedback.info', h('p.fb-title', ikona('bulb'), ' Flagi'),
-            h('ul.plain', Object.entries(Z5.flagi).map(([id, f]) => h(`li.${m.f?.[id] ? 'ok' : 'miss'}`, m.f?.[id] ? ikona('check') : ikona('x'), ' ', h('b', `${f.nr === 'bonus' ? 'Bonus' : f.nr + '.'} ${f.nazwa}: `), f.opis)),
-              Object.entries(Z5.neutralne).filter(([id]) => m.f?.[id]).map(([, t]) => h('li.miss', ikona('x'), ' ', h('b', 'To nie był błąd: '), t)),
-              h('li', h('b', '5. '), Z5.podsumowanie))));
+            h('ul.plain', Object.entries(FLAGI.flagi).map(([id, f]) => h(`li.${m.f?.[id] ? 'ok' : 'miss'}`, m.f?.[id] ? ikona('check') : ikona('x'), ' ', h('b', `${f.nr === 'bonus' ? 'Bonus' : f.nr + '.'} ${f.nazwa}: `), f.opis)),
+              Object.entries(FLAGI.neutralne).filter(([id]) => m.f?.[id]).map(([, t]) => h('li.miss', ikona('x'), ' ', h('b', 'To nie był błąd: '), t)),
+              h('li', h('b', '5. '), FLAGI.podsumowanie))));
         }
         statusStopki(stopka, n >= 5, `Zaznaczone fragmenty: ${n}.`, `Zaznaczone fragmenty: ${n}.`);
       },
     };
   },
 
-  z6(body, stopka) {
+  excel(body, stopka) {
     body.append(
       h('div.card.download',
         h('div', h('h3', 'Plik do zadania'), h('p', 'Żółte komórki uzupełniacie formułami. Nazwy funkcji polskiego Excela są w arkuszu „Instrukcja”. Pracujcie w parach.')),
-        h('a.btn.primary', { href: Z6.plik, download: '' }, ikona('download'), ' Pobierz Sondaze_zadanie_studenci.xlsx')),
+        h('a.btn.primary', { href: EXCEL.plik, download: '' }, ikona('download'), ' Pobierz Sondaze_zadanie_studenci.xlsx')),
       h('p.lead', 'Zgłoś wyniki z arkuszy. Sprawdzimy je od razu; poprawne wartości i wnioski pokażemy w omówieniu.'));
     const TEMATY = { 'Arkusz 1 · 3 min': 'Paradoks dużych danych', 'Arkusz 2 · 4 min': 'Dobór kwotowy', 'Arkusz 3 · 8 min': 'Wagi i efekt schematu (sondaż o AI, N = 500)', 'Bonus dla szybszych': 'Czyszczenie danych' };
     const pola = [];
-    for (const g of [...new Set(Z6.arkusze.map(a => a.g))]) {
-      const pozycje = Z6.arkusze.filter(a => a.g === g).map(a => {
-        const inp = h('input', { inputmode: 'decimal', autocomplete: 'off', id: `z6-${a.id}`, 'aria-describedby': `z6-${a.id}-st`,
-          onchange: e => zapisz('z6', { [a.id]: e.target.value.trim() || null }) });
-        const st = h('span.field-status', { id: `z6-${a.id}-st` });
+    for (const g of [...new Set(EXCEL.arkusze.map(a => a.g))]) {
+      const pozycje = EXCEL.arkusze.filter(a => a.g === g).map(a => {
+        const inp = h('input', { inputmode: 'decimal', autocomplete: 'off', id: `excel-${a.id}`, 'aria-describedby': `excel-${a.id}-st`,
+          onchange: e => zapisz('excel', { [a.id]: e.target.value.trim() || null }) });
+        const st = h('span.field-status', { id: `excel-${a.id}-st` });
         const wyj = h('p.note', { hidden: true });
         pola.push({ a, inp, st, wyj });
-        return h('div.field.sheet-field', h('label', { for: `z6-${a.id}` }, a.pytanie), h('div.inline', inp, st), wyj);
+        return h('div.field.sheet-field', h('label', { for: `excel-${a.id}` }, a.pytanie), h('div.inline', inp, st), wyj);
       });
       const temat = TEMATY[g];
       body.append(h('section.card.sheet',
@@ -536,17 +542,17 @@ const STAGES = {
           h('button.btn.small.ghost', { type: 'button', onclick: () => zapytajAsystenta(`Utknąłem w zadaniu z Excela (${g}: ${temat}). Jak to policzyć krok po kroku?`) }, ikona('chat'), ' Podpowiedź')),
         h('div.sheet-grid', pozycje)));
     }
-    const pokaz = S.solo ? h('button.btn.ghost', { type: 'button', onclick: () => zapisz('z6', { pokaz: true }) }, 'Pokaż omówienie') : null;
+    const pokaz = S.solo ? h('button.btn.ghost', { type: 'button', onclick: () => zapisz('excel', { pokaz: true }) }, 'Pokaż omówienie') : null;
     const kalk = h('div');
     body.append(h('div.actions', pokaz), kalk);
     return {
       update() {
-        const m = moje('z6') || {};
-        const j = jawne('z6');
+        const m = moje('excel') || {};
+        const j = jawne('excel');
         let ok = 0;
         for (const { a, inp, st, wyj } of pola) {
           if (document.activeElement !== inp) inp.value = m[a.id] ?? '';
-          const r = sprawdzZ6(a.id, m[a.id]);
+          const r = sprawdzExcel(a.id, m[a.id]);
           if (r) ok++;
           st.className = `field-status ${r === true ? 'ok' : r === false ? 'bad' : ''}`;
           clear(st, r === true ? [ikona('check'), ' dobrze'] : r === false ? [ikona('x'), ' jeszcze nie'] : '');
@@ -555,14 +561,14 @@ const STAGES = {
         }
         if (pokaz) pokaz.hidden = j;
         if (j && !kalk.firstChild) kalk.append(kalkulatorWag());
-        statusStopki(stopka, ok === Z6.arkusze.length, 'Wszystko się zgadza. Brawo!', `Poprawne: ${ok} z ${Z6.arkusze.length}.`);
+        statusStopki(stopka, ok === EXCEL.arkusze.length, 'Wszystko się zgadza. Brawo!', `Poprawne: ${ok} z ${EXCEL.arkusze.length}.`);
       },
     };
   },
 
-  z7(body, stopka) {
+  napraw(body, stopka) {
     body.append(h('p.lead', 'Popraw trzy pytania. Doktor pytań podpowiada na bieżąco, a prowadzący mogą pokazać Wasze poprawki na ekranie.'));
-    const karty = Z7.map(q => {
+    const karty = NAPRAW.map(q => {
       const fq = h('textarea', { rows: 2, maxLength: 300, 'aria-label': `Twoja wersja pytania ${q.id}` });
       const fa = h('input', { maxLength: 200, placeholder: 'Odpowiedzi oddziel ukośnikiem /', 'aria-label': `Odpowiedzi do pytania ${q.id}` });
       const diag = h('ul.diag', { 'aria-live': 'polite' });
@@ -578,14 +584,14 @@ const STAGES = {
       const v = { t: TS };
       for (const k of karty) v[k.q.id] = { q: k.fq.value.trim().slice(0, 300), a: k.fa.value.trim().slice(0, 200) };
       if (!karty.some(k => k.fq.value.trim())) return toast('Wpisz poprawioną wersję co najmniej jednego pytania.', 'info');
-      ustaw('z7', v).then(ok => ok && toast('Poprawki wysłane.', 'ok'));
+      ustaw('napraw', v).then(ok => ok && toast('Poprawki wysłane.', 'ok'));
     } }, ikona('send'), ' Wyślij poprawki');
     body.append(h('div.actions', wyslij), h('details.card.doctor', h('summary', 'Doktor pytań do Twojej własnej ankiety (np. do pracy dyplomowej)'), doktor()));
     let zaladowane = false;
     return {
       update() {
-        const m = moje('z7');
-        const j = jawne('z7');
+        const m = moje('napraw');
+        const j = jawne('napraw');
         if (m && !zaladowane) { for (const k of karty) { k.fq.value = m[k.q.id]?.q || ''; k.fa.value = m[k.q.id]?.a || ''; k.odsw(); } zaladowane = true; }
         if (!zaladowane) { karty.forEach(k => k.odsw()); zaladowane = true; }
         for (const k of karty) { clear(k.fb); if (j) k.fb.append(feedback(null, k.q.diagnoza, k.q.lepiej)); }
@@ -595,65 +601,130 @@ const STAGES = {
     };
   },
 
-  z8(body, stopka) {
-    body.append(h('p.lead', 'Grupy 3–4 osobowe. Jedna osoba wypełnia kartę za całą grupę. Po 4 minutach dwie lub trzy grupy prezentują wynik w 30 sekund.'));
-    const f = {};
-    const pole = (id, etykieta, el, hint) => { f[id] = el; el.id = `z8-${id}`; return h('div.field', h('label', { for: el.id }, etykieta), el, hint ? h('small.hint', hint) : null); };
-    const pytania = ['p1', 'p2', 'p3'].map((k, i) => {
-      const inp = h('input', { maxLength: 200, placeholder: i === 2 ? 'np. pytanie ze skalą 1–5' : '' });
-      const badge = h('span.badge');
-      inp.addEventListener('input', () => { const n = liczbaOstrzezen(inp.value); badge.textContent = inp.value.trim() ? (n ? `${n} uwag` : 'OK') : ''; badge.className = `badge ${n ? 'warn' : 'ok'}`; });
-      f[k] = inp; inp.id = `z8-${k}`;
-      return h('div.field.q-field', h('label', { for: inp.id }, `Pytanie ${i + 1}`), h('div.inline', inp, badge));
+  dane(body, stopka) {
+    body.append(h('p.lead', 'Sprawdzasz dane z ankiety internetowej. Przy każdej osobie zdecyduj: zostawić odpowiedzi czy usunąć je z analizy.'),
+      h('p.notice', ikona('bulb'), ' ', DANE.kontekst));
+    const karty = DANE.profile.map(x => {
+      const r = radio(`dane-${x.id}`, DANE.opcje, i => zapisz('dane', { [x.id]: i }), { legend: `Respondent ${x.id}`, klasa: 'seg' });
+      const fb = h('div');
+      body.append(h('section.card.question.case', h('h3', h('span.tag', x.id), ' ', x.opis), r, fb));
+      return { x, r, fb };
     });
-    const temat = radio('z8-temat', Z8.tematy, () => {}, { legend: 'Temat', klasa: 'seg' });
-    const ostrz = h('p.notice.warn', { hidden: true }, ikona('bulb'), ' ', Z8.uwaga);
-    const form = h('form.card.study-form', { onsubmit: e => { e.preventDefault(); wyslij(); } },
-      pole('grupa', 'Grupa (imiona lub nazwa)', h('input', { maxLength: 60, required: true })),
-      h('div.field', h('span.label', 'Temat'), temat),
-      h('h3', '1. Cel i jedna hipoteza'),
-      pole('cel', 'Cel badania', h('textarea', { rows: 2, maxLength: 300 })),
-      pole('hipoteza', 'Hipoteza', h('input', { maxLength: 200 })),
-      h('h3', '2. Dwie zmienne i trzy pytania'),
-      pole('zmienne', 'Zmienne', h('input', { maxLength: 200, placeholder: 'np. czas dojazdu, środek transportu' })),
-      pytania,
-      h('h3', '3. Dobór próby'),
-      h('div.grid-3', pole('kogo', 'Kogo?', h('input', { maxLength: 100 })), pole('skad', 'Skąd?', h('input', { maxLength: 100 })), pole('ile', 'Ile osób?', h('input', { maxLength: 10, inputmode: 'numeric' }))),
-      h('h3', '4. Reprezentatywność'),
-      pole('populacja', 'Dla jakiej populacji wynik będzie reprezentatywny?', h('input', { maxLength: 200 })), ostrz,
-      h('h3', '5. Narzędzie'),
-      h('div.grid-2', pole('narzedzie', 'Narzędzie', h('select', h('option', { value: '' }, 'Wybierz…'), Z8.narzedzia.map(n => h('option', n)))), pole('dlaczego', 'Dlaczego?', h('input', { maxLength: 150 }))),
-      h('div.actions', h('button.btn.primary', { type: 'submit' }, ikona('send'), ' Wyślij kartę grupy')));
-    const sprawdzOstrz = () => {
-      const tekst = `${f.skad.value} ${f.kogo.value}`.toLowerCase(), pop = f.populacja.value.toLowerCase();
-      ostrz.hidden = !(/grup|link|facebook|messenger|discord|znajom|insta/.test(tekst) && /wszys|student|uep|ogół|polac/.test(pop));
-    };
-    form.addEventListener('input', sprawdzOstrz);
-    const wyslij = () => {
-      if (f.grupa.value.trim().length < 2) { f.grupa.focus(); return toast('Podaj nazwę grupy.', 'info'); }
-      const v = { t: TS, temat: Z8.tematy[[...temat.querySelectorAll('input')].findIndex(i => i.checked)] || '' , pytania: {} };
-      for (const k of ['grupa', 'cel', 'hipoteza', 'zmienne', 'kogo', 'skad', 'ile', 'populacja', 'narzedzie', 'dlaczego']) v[k] = f[k].value.trim();
-      for (const k of ['p1', 'p2', 'p3']) v.pytania[k] = f[k].value.trim();
-      ustaw('z8', v).then(ok => ok && toast('Karta grupy wysłana.', 'ok'));
-    };
-    body.append(form);
-    let zaladowane = false;
+    const wniosek = h('div');
+    body.append(wniosek);
     return {
       update() {
-        const m = moje('z8');
-        if (m && !zaladowane) {
-          for (const k of ['grupa', 'cel', 'hipoteza', 'zmienne', 'kogo', 'skad', 'ile', 'populacja', 'narzedzie', 'dlaczego']) f[k].value = m[k] || '';
-          for (const k of ['p1', 'p2', 'p3']) { f[k].value = m.pytania?.[k] || ''; f[k].dispatchEvent(new Event('input')); }
-          temat.sync(Z8.tematy.indexOf(m.temat));
-          sprawdzOstrz();
+        const m = moje('dane') || {};
+        const j = jawne('dane');
+        for (const { x, r, fb } of karty) {
+          const dobra = x.usun ? 1 : 0;
+          r.sync(m[x.id] ?? null, { zablokuj: j, dobra: j ? dobra : null });
+          clear(fb);
+          if (j) fb.append(feedback(m[x.id] === dobra, x.usun ? 'Usuń' : 'Zostaw', x.why));
         }
-        zaladowane = zaladowane || !!m;
-        statusStopki(stopka, !!m, 'Karta wysłana. Możecie ją poprawić i wysłać ponownie.', 'Karta nie została jeszcze wysłana.');
+        clear(wniosek, j ? feedback(null, 'Wniosek', DANE.wniosek) : null);
+        const n = Object.keys(m).length;
+        statusStopki(stopka, n === DANE.profile.length, j ? 'Porównaj swoje decyzje z kluczem.' : 'Decyzje zapisane. Czekamy na omówienie.', `Zdecydowano: ${n} z ${DANE.profile.length}.`);
       },
     };
   },
 
-  z9(body, stopka) {
+  kolejnosc(body, stopka) {
+    body.append(h('p.lead', 'Ułóż bloki ankiety do pracy dyplomowej we właściwej kolejności. Użyj strzałek, aby przesuwać bloki w górę i w dół.'));
+    const lista = h('ol.order-list', { 'aria-label': 'Kolejność bloków ankiety' });
+    const fb = h('div');
+    const sprawdz = S.solo ? h('button.btn.primary', { type: 'button', onclick: () => zapisz('kolejnosc', { sprawdzone: true }) }, 'Sprawdź') : null;
+    body.append(h('div.card', lista), h('div.actions', sprawdz), fb);
+    const tekst = id => KOLEJNOSC.bloki.find(b => b.id === id)?.t || id;
+    let kolej = null;
+    const zapiszKolej = () => zapisz('kolejnosc', { o: kolej.join(',') });
+    const przesun = (i, d) => {
+      const j2 = i + d;
+      if (j2 < 0 || j2 >= kolej.length) return;
+      [kolej[i], kolej[j2]] = [kolej[j2], kolej[i]];
+      zapiszKolej();
+      rysuj();
+      lista.querySelectorAll('li')[j2]?.querySelector(d < 0 ? '.up' : '.down')?.focus();
+    };
+    const rysuj = () => {
+      const j = jawne('kolejnosc');
+      clear(lista, kolej.map((id, i) => h(`li.order-item${j ? (kolejnoscPoprawna[i] === id ? '.ok' : '.bad') : ''}`,
+        h('span.order-num', String(i + 1)), h('span.order-text', tekst(id)),
+        j ? h('span.order-mark', kolejnoscPoprawna[i] === id ? ikona('check') : ikona('x'))
+          : h('span.order-btns',
+            h('button.btn.small.ghost.up', { type: 'button', disabled: i === 0, 'aria-label': `Przesuń w górę: ${tekst(id)}`, onclick: () => przesun(i, -1) }, '↑'),
+            h('button.btn.small.ghost.down', { type: 'button', disabled: i === kolej.length - 1, 'aria-label': `Przesuń w dół: ${tekst(id)}`, onclick: () => przesun(i, 1) }, '↓')))));
+    };
+    return {
+      update() {
+        const m = moje('kolejnosc') || {};
+        const j = jawne('kolejnosc');
+        if (!kolej || j) kolej = typeof m.o === 'string' ? m.o.split(',') : [...KOLEJNOSC.poczatek];
+        rysuj();
+        if (sprawdz) sprawdz.hidden = j;
+        clear(fb);
+        if (j) {
+          const t = trafieniaKolejnosci(kolej.join(','));
+          fb.append(feedback(t === kolejnoscPoprawna.length, `Na właściwym miejscu: ${t} z ${kolejnoscPoprawna.length}`, KOLEJNOSC.why),
+            h('div.card', h('h3', 'Poprawna kolejność'), h('ol', kolejnoscPoprawna.map(id => h('li', tekst(id))))));
+        }
+        statusStopki(stopka, !!m.o, 'Kolejność zapisana.', 'Przesuń bloki strzałkami. Każda zmiana zapisuje się sama.');
+      },
+    };
+  },
+
+  narzedzia(body, stopka) {
+    body.append(h('p.lead', 'Do każdej sytuacji dobierz darmowe narzędzie ze slajdu.'));
+    const wiersze = NARZEDZIA.sytuacje.map((x, k) => {
+      const sel = h('select', { 'aria-label': `Sytuacja ${k + 1}: narzędzie`, onchange: e => zapisz('narzedzia', { [x.id]: e.target.value === '' ? null : Number(e.target.value) }) },
+        h('option', { value: '' }, 'Wybierz narzędzie…'), NARZEDZIA.opcje.map((o, i) => h('option', { value: i }, o)));
+      const fb = h('div');
+      body.append(h('section.card.question', h('h3', h('span.tag', String(k + 1)), ' ', x.opis), sel, fb));
+      return { x, sel, fb };
+    });
+    body.append(h('p.note', NARZEDZIA.uwaga));
+    return {
+      update() {
+        const m = moje('narzedzia') || {};
+        const j = jawne('narzedzia');
+        for (const { x, sel, fb } of wiersze) {
+          if (document.activeElement !== sel) sel.value = m[x.id] ?? '';
+          sel.disabled = j;
+          sel.classList.toggle('correct', j && m[x.id] === x.dobra);
+          sel.classList.toggle('wrong', j && m[x.id] != null && m[x.id] !== x.dobra);
+          clear(fb);
+          if (j) fb.append(feedback(m[x.id] === x.dobra, NARZEDZIA.opcje[x.dobra], x.why));
+        }
+        const n = Object.keys(m).length;
+        statusStopki(stopka, n === NARZEDZIA.sytuacje.length, 'Wszystkie sytuacje mają narzędzie.', `Wybrano: ${n} z ${NARZEDZIA.sytuacje.length}.`);
+      },
+    };
+  },
+
+  ai(body, stopka) {
+    body.append(h('p.lead', 'Czy takie użycie AI pomaga w badaniu, czy szkodzi jakości danych?'));
+    const wiersze = AI_ANKIETA.sytuacje.map((x, k) => {
+      const r = radio(`ai-${x.id}`, AI_ANKIETA.opcje, i => zapisz('ai', { [x.id]: i }), { legend: x.opis, klasa: 'seg' });
+      const fb = h('div');
+      body.append(h('section.card.question', h('h3', h('span.tag', String(k + 1)), ' ', x.opis), r, fb));
+      return { x, r, fb };
+    });
+    return {
+      update() {
+        const m = moje('ai') || {};
+        const j = jawne('ai');
+        for (const { x, r, fb } of wiersze) {
+          r.sync(m[x.id] ?? null, { zablokuj: j, dobra: j ? x.dobra : null });
+          clear(fb);
+          if (j) fb.append(feedback(m[x.id] === x.dobra, AI_ANKIETA.opcje[x.dobra], x.why));
+        }
+        const n = Object.keys(m).length;
+        statusStopki(stopka, n === AI_ANKIETA.sytuacje.length, 'Odpowiedzi zapisane.', `Odpowiedzi: ${n} z ${AI_ANKIETA.sytuacje.length}.`);
+      },
+    };
+  },
+
+  quiz(body, stopka) {
     const box = h('div.quiz');
     body.append(box);
     if (S.solo) return quizSolo(box, stopka);
@@ -735,12 +806,12 @@ const $$all = (s, root) => [...root.querySelectorAll(s)];
 
 function ctx() { return { stan: stan(), odp: S.odp, uczestnicy: S.uczestnicy, online: S.online }; }
 function wynikiEtapuJeden(zad, item) {
-  const q = Z1.pytania.find(x => x.id === item);
-  const odp = S.odp?.z1 || {};
+  const q = LICZBY.pytania.find(x => x.id === item);
+  const odp = S.odp?.liczby || {};
   const c = [0, 0, 0, 0];
   Object.values(odp).forEach(v => { if (Number.isInteger(v?.[item])) c[v[item]]++; });
   const n = c.reduce((a, b) => a + b, 0);
-  return h('div.bars', c.map((v, i) => h(`div.bar-row${i === q.dobra ? '.hi' : ''}`, h('span.bar-label', Z1.przedzialy[i]), h('span.bar-track', h('span.bar-fill', { style: { width: `${n ? (v / n) * 100 : 0}%` } })), h('span.bar-value', `${n ? Math.round((v / n) * 100) : 0}%`))));
+  return h('div.bars', c.map((v, i) => h(`div.bar-row${i === q.dobra ? '.hi' : ''}`, h('span.bar-label', LICZBY.przedzialy[i]), h('span.bar-track', h('span.bar-fill', { style: { width: `${n ? (v / n) * 100 : 0}%` } })), h('span.bar-value', `${n ? Math.round((v / n) * 100) : 0}%`))));
 }
 
 /* ───────────── quiz samodzielny ───────────── */
@@ -946,7 +1017,7 @@ async function wyslijAsystent() {
   if (tekst.length < 3) return;
   pole.value = '';
   const etapId = S.kontekstAsystenta || S.widok;
-  if (S.widok === 'z9' && !S.solo && stan().quiz?.faza === 'pytanie') { toast('W trakcie quizu asystent milczy :)', 'info'); return; }
+  if (S.widok === 'quiz' && !S.solo && stan().quiz?.faza === 'pytanie') { toast('W trakcie quizu asystent milczy :)', 'info'); return; }
   if (asystentOnline()) {
     const id = await S.db.push('asystent', { uid: uid(), nick: S.nick, etap: etapId, tekst: tekst.slice(0, 500), t: TS, status: 'nowe' });
     if (id) setTimeout(() => {

@@ -27,15 +27,18 @@ const KB = [
 
 const PODPOWIEDZI = {
   start: 'Ankieta na start jest dobrowolna. Pytanie do wszystkich otworzą prowadzący za chwilę.',
-  z1: 'Zgadnij przedział i zastanów się, co z tego wynika dla sondaży wyłącznie przez internet.',
-  z2: 'Najpierw rozstrzygnij, czy znamy prawdopodobieństwo wyboru każdej osoby. Jeśli nie – typy 1–3; jeśli tak – typy 4–8.',
-  z3: 'Zadaj sobie pytanie: na którym etapie gubimy ludzi – operat, dobór, odpowiedź czy sama treść odpowiedzi?',
-  z4: 'Porównaj sposób doboru, a nie wielkość próby. Potem sprawdź intuicję w symulatorze.',
-  z5: 'Szukaj: kto mógł odpowiedzieć, jak zadano pytanie i czego brakuje w opisie metody.',
-  z6: 'Napisz, w którym arkuszu i której komórce utknąłeś. Mogę wyjaśnić formułę krok po kroku.',
-  z7: 'Sprawdź każde pytanie pod kątem sześciu błędów: sugestia, pytanie podwójne, brak „nie wiem”, nakładające się kategorie, niezrównoważona skala, nieostre słowa.',
-  z8: 'Każde pytanie powinno wynikać z hipotezy. Pomyśl uczciwie, dla jakiej populacji wynik będzie reprezentatywny.',
-  z9: 'Podczas quizu asystent milczy :)',
+  liczby: 'Zgadnij przedział i zastanów się, co z tego wynika dla sondaży wyłącznie przez internet.',
+  couper: 'Najpierw rozstrzygnij, czy znamy prawdopodobieństwo wyboru każdej osoby. Jeśli nie – typy 1–3; jeśli tak – typy 4–8.',
+  zrodla: 'Zadaj sobie pytanie: na którym etapie gubimy ludzi – operat, dobór, odpowiedź czy sama treść odpowiedzi?',
+  obciazenie: 'Porównaj sposób doboru, a nie wielkość próby. Potem sprawdź intuicję w symulatorze.',
+  flagi: 'Szukaj: kto mógł odpowiedzieć, jak zadano pytanie i czego brakuje w opisie metody.',
+  excel: 'Napisz, w którym arkuszu i której komórce utknąłeś. Mogę wyjaśnić formułę krok po kroku.',
+  napraw: 'Sprawdź każde pytanie pod kątem sześciu błędów: sugestia, pytanie podwójne, brak „nie wiem”, nakładające się kategorie, niezrównoważona skala, nieostre słowa.',
+  dane: 'Przy każdym respondencie sprawdź: czas (próg to 40% mediany), test uwagi, powtarzające się odpowiedzi, duplikaty i odpowiedź otwartą. Szybki nie znaczy od razu zły.',
+  kolejnosc: 'Pomyśl, co respondent musi wiedzieć na początku, co go zniechęca i co lepiej zostawić na koniec.',
+  narzedzia: 'Zwróć uwagę na konto (Google czy Microsoft), na to, gdzie trzymane są dane, i na limity darmowych planów.',
+  ai: 'Zapytaj: czy AI pomaga badaczowi, a decyzja i weryfikacja zostają przy człowieku? Czy raczej zastępuje odpowiedzi prawdziwych ludzi?',
+  quiz: 'Podczas quizu asystent milczy :)',
   powrot: 'Porównaj odsetek „tak” wśród ochotników z wynikiem całej sali i pomyśl o ρ: czy chęć wypełnienia ankiety wiąże się z badaną cechą?',
 };
 

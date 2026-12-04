@@ -50,7 +50,7 @@
             }
           },
           "$zad": {
-            ".validate": "$zad.matches(/^(start|start2|z[1-8]|z4sim)$/)",
+            ".validate": "$zad.matches(/^(start|start2|liczby|couper|zrodla|dane|obciazenie|symulacje|flagi|excel|kolejnosc|napraw|narzedzia|ai)$/)",
             "$uid": {
               ".write": "auth != null && auth.uid === $uid"
             }

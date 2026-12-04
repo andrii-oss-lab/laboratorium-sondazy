@@ -2,11 +2,11 @@
 
 Interaktywna strona do prezentacji **„Sondaże internetowe: rodzaje i reprezentatywność, przykładowe badanie”**
 (Metoda reprezentacyjna, UEP, 15.12.2026). Każdy uczestnik otwiera ją na swoim komputerze lub telefonie,
-odpowiada na zadania 1–9 ze slajdów, a wyniki całej sali pojawiają się na żywo na ekranie.
+odpowiada na zadania 1–12 ze slajdów, a wyniki całej sali pojawiają się na żywo na ekranie.
 
 | Strona | Dla kogo | Co robi |
 | --- | --- | --- |
-| `index.html` | uczestnicy | dołączenie pseudonimem, eksperyment z samoselekcją, zadania 1–9, symulator, asystent AI |
+| `index.html` | uczestnicy | dołączenie pseudonimem, eksperyment z samoselekcją, zadania 1–12, symulator, asystent AI |
 | `prowadzacy.html` | prowadzący | otwieranie etapów, odsłanianie odpowiedzi, quiz, ciekawostki, eksport wyników |
 | `ekran.html` | projektor | kod QR do dołączenia, wyniki sali, symulacje, quiz, ranking |
 | `asystent/asystent.py` | laptop prowadzącego | łączy bazę z lokalnym modelem w Ollamie |
@@ -79,17 +79,20 @@ python3 asystent/asystent.py --pokoj MR15      # zapyta o PIN prowadzącego
 
 | Slajd | Etap w panelu | Co się dzieje |
 | --- | --- | --- |
-| 2 „Dołączcie do zajęć” | Start | ekran pokazuje QR; każdy widzi krótką **dobrowolną** ankietę (krok 1 eksperymentu) |
+| 2 „Dołączcie do zajęć” | Start | ekran pokazuje QR; każdy widzi krótką **dobrowolną** ankietę „Ty i internet” (krok 1 eksperymentu; zapisujemy tylko 2 z 6 pytań) |
 | po agendzie | Start | w panelu „Otwórz pytanie do wszystkich” (krok 2): odpowiada cała sala |
 | po slajdzie 4 | 1 · Zgadnij liczbę | głosowanie, odsłanianie A, B, C |
 | po slajdzie 8 | 2 · Sklasyfikuj badanie | rodzaj doboru i typ Coupera, odsłanianie A–F |
-| po slajdzie 11 | 3 · Znajdź źródło błędu | pokrycie / dobór / braki odpowiedzi / pomiar |
-| po slajdzie 16 | 4 · Obciążenie | głosowanie, potem symulacja: kropki całej sali na ekranie |
-| po slajdzie 19 | 5 · Czerwone flagi | klikanie fragmentów notki, mapa znalezionych flag |
-| 20–21 | 6 · Excel | pobranie pliku, zgłaszanie wyników, postęp par, asystent |
-| po slajdzie 23 | 7 · Napraw pytanie | poprawki z „Doktorem pytań”, najlepsze na ekranie |
-| po slajdzie 25 | 8 · Mini-badanie | karta grupy, wyróżnianie na ekranie |
-| 26 | 9 · Quiz | 16 pytań na czas, ranking (bez limitu graczy) |
+| po slajdzie 9 | 3 · Znajdź źródło błędu | pokrycie / dobór / braki odpowiedzi / pomiar |
+| po slajdzie 11 | 4 · Kogo usunąć z danych? | sześciu respondentów: zostaw albo usuń (speeder, bot, duplikat) |
+| po slajdzie 16 | 5 · Obciążenie | głosowanie, potem symulacja: kropki całej sali na ekranie |
+| po slajdzie 19 | 6 · Czerwone flagi | klikanie fragmentów notki, mapa znalezionych flag |
+| 20–21 | 7 · Excel | pobranie pliku, zgłaszanie wyników, postęp par, asystent |
+| po slajdzie 22 | 8 · Ułóż ankietę | kolejność pięciu bloków kwestionariusza |
+| po slajdzie 23 | 9 · Napraw pytanie | poprawki z „Doktorem pytań”, najlepsze na ekranie |
+| po slajdzie 24 | 10 · Dobierz narzędzie | cztery sytuacje, wybór narzędzia ze slajdu |
+| po slajdzie 25 | 11 · AI: pomaga czy szkodzi? | pięć sposobów użycia AI w badaniu |
+| 26 | 12 · Quiz | 16 pytań na czas, ranking (bez limitu graczy) |
 | 27 | Koniec | wyniki eksperymentu: ochotnicy vs cała sala, ρ i wzór Menga na danych z sali |
 
 Zadania nie mają osobnych slajdów: w czasie zadania projektor pokazuje `ekran.html` (treść zadania + wyniki na żywo).

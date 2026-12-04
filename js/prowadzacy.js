@@ -3,27 +3,30 @@
 
 import { polacz, maFirebase, POKOJ_RE, TS } from './store.js';
 import { DOMYSLNY_POKOJ, ASYSTENT_TIMEOUT_S } from './config.js';
-import { ETAPY, etap, etapLabel, Z1, Z2, Z3, Z7, QUIZ, CIEKAWOSTKI, quizId } from './content.js';
+import { ETAPY, etap, etapLabel, LICZBY, KLASYFIKACJA, ZRODLA, NAPRAW, QUIZ, CIEKAWOSTKI, quizId } from './content.js';
 import { h, $, clear, toast, ikona, calk, store as trwaly, kartaStore, debounce, linkUczestnika, qrSvg } from './ui.js';
 const store = maFirebase() ? trwaly : kartaStore;
 import { odsloniete, ranking, eksperyment } from './wyniki.js';
-import { wynikiEtapu, kartaBadania } from './widoki.js';
+import { wynikiEtapu } from './widoki.js';
 
 const P = { db: null, pokoj: '', stan: {}, odp: {}, uczestnicy: {}, online: {}, asystent: {}, asStatus: null, tab: 'uczestnicy' };
 const main = $('#main');
 
 const NOTATKI = {
   start: 'Slajd 2 „Dołączcie”. Po dołączeniu każdy widzi krótką DOBROWOLNĄ ankietę (6 pytań, można pominąć) – nie mówimy, że to eksperyment. Po ok. 3 minutach (np. po agendzie) otwórz „Pytanie do wszystkich”: dwa pytania, odpowiada cała sala. Wyników nie pokazujemy do końca zajęć.',
-  z1: 'Czytamy pytanie A, sala głosuje, odsłaniamy. Tak samo B i C. Wniosek: co piąty dorosły nie korzysta regularnie z internetu, więc sondaż wyłącznie online pomija go z definicji (błąd pokrycia).',
-  z2: 'Pary mają 2 minuty. Odsłaniamy A–F po kolei i pytamy salę przed każdym kliknięciem. Pułapki: C (kwoty nie zmieniają typu), D (tylko studenci UEP), E (tylko odwiedzający sklep).',
-  z3: 'Czytamy po kolei, sala odpowiada, odsłaniamy. 1 pokrycie, 2 dobór, 3 braki odpowiedzi, 4 i 5 pomiar.',
-  z4: 'Głosowanie, potem odsłonięcie A → B → C. Następnie wszyscy klikają „Przeprowadź trzy sondaże”: na ekranie widać kropki całej sali. A trafia zawsze w to samo, ale złe miejsce.',
-  z5: '90 sekund na szukanie. Zbieramy pomysły z sali, potem odsłaniamy flagi. Bonus: populacja w nagłówku, brak struktury próby, brak marginesu błędu.',
-  z6: 'Plik pobierają ze strony. Pracują w parach, 18 minut: arkusz 1 trzy minuty, arkusz 2 cztery, arkusz 3 osiem, bonus dla szybszych. Na ekranie widać postęp. Po omówieniu odsłoń wyniki.',
-  z7: 'Pary poprawiają trzy pytania. Wybierz jedną lub dwie dobre poprawki i pokaż na ekranie. Potem odsłoń diagnozę.',
-  z8: 'Grupy 3–4 osobowe, 4 minuty. Pokazuj karty na ekranie, gdy grupa prezentuje. Zwróć uwagę, czy pytania wynikają z hipotezy i czy grupa uczciwie opisuje reprezentatywność.',
-  z9: 'Quiz na żywo bez limitu graczy. Po każdym pytaniu krótko komentujemy poprawną odpowiedź, zwłaszcza wagi, deff i typologię Coupera.',
-  powrot: 'Odsłoń wyniki eksperymentu: ochotnicy z dobrowolnej ankiety kontra cała sala, plus pytanie kontrolne. Ekran liczy ρ i pokazuje, że wzór Menga daje dokładnie tę różnicę. Przy 15–25 osobach efekt może być słabszy – wtedy mówimy, że to też lekcja: mała grupa, duża losowość, a mechanizm pokazał symulator w zadaniu 4.',
+  liczby: 'Czytamy pytanie A, sala głosuje, odsłaniamy. Tak samo B i C. Wniosek: co piąty dorosły nie korzysta regularnie z internetu, więc sondaż wyłącznie online pomija go z definicji (błąd pokrycia).',
+  couper: 'Pary mają 2 minuty. Odsłaniamy A–F po kolei i pytamy salę przed każdym kliknięciem. Pułapki: C (kwoty nie zmieniają typu), D (tylko studenci UEP), E (tylko odwiedzający sklep).',
+  zrodla: 'Czytamy po kolei, sala odpowiada, odsłaniamy. 1 pokrycie, 2 dobór, 3 braki odpowiedzi, 4 i 5 pomiar.',
+  obciazenie: 'Głosowanie, potem odsłonięcie A → B → C. Następnie wszyscy klikają „Przeprowadź trzy sondaże”: na ekranie widać kropki całej sali. A trafia zawsze w to samo, ale złe miejsce.',
+  flagi: '90 sekund na szukanie. Zbieramy pomysły z sali, potem odsłaniamy flagi. Bonus: populacja w nagłówku, brak struktury próby, brak marginesu błędu.',
+  excel: 'Plik pobierają ze strony. Pracują w parach, 18 minut: arkusz 1 trzy minuty, arkusz 2 cztery, arkusz 3 osiem, bonus dla szybszych. Na ekranie widać postęp. Po omówieniu odsłoń wyniki.',
+  napraw: 'Pary poprawiają trzy pytania. Wybierz jedną lub dwie dobre poprawki i pokaż na ekranie. Potem odsłoń diagnozę.',
+  dane: 'Po slajdzie 11 (Pew i boty). 2 minuty: przy sześciu respondentach decydują „zostaw” albo „usuń”. Odsłoń i omów: A, D i E usuwamy (speeder, bot, duplikat), B, C i F zostają – C jest szybki, ale powyżej progu 40% mediany. Nadgorliwe czyszczenie też psuje wynik.',
+  kolejnosc: 'Po slajdzie 22 (etapy ankiety). 90 sekund na ułożenie pięciu bloków. Poprawnie: wstęp z RODO, pytanie filtrujące, pytania główne, pytania drażliwe, metryczka.',
+  narzedzia: 'Po slajdzie 24 (narzędzia). Minuta: cztery sytuacje, cztery narzędzia. Klucz: Google Forms, Microsoft Forms, LimeSurvey, Interankiety. SurveyPlanet jest dystraktorem.',
+  ai: 'Po slajdzie 25 (AI). 90 sekund. Pomaga: pretest pytań, kodowanie odpowiedzi otwartych z kontrolą, tłumaczenie z przeglądem (TRAPD w ESS). Szkodzi: syntetyczni respondenci i odpowiedzi wklejane z czatu.',
+  quiz: 'Quiz na żywo bez limitu graczy. Po każdym pytaniu krótko komentujemy poprawną odpowiedź, zwłaszcza wagi, deff i typologię Coupera.',
+  powrot: 'Odsłoń wyniki eksperymentu: ochotnicy z dobrowolnej ankiety kontra cała sala, plus pytanie kontrolne. Ekran liczy ρ i pokazuje, że wzór Menga daje dokładnie tę różnicę. Przy 15–25 osobach efekt może być słabszy – wtedy mówimy, że to też lekcja: mała grupa, duża losowość, a mechanizm pokazał symulator w zadaniu 5.',
 };
 
 init();
@@ -133,7 +136,7 @@ function render() {
 }
 
 function liczbaOdp(id) {
-  if (id === 'z9') return Object.keys(P.odp?.quiz?.[quizId(P.stan?.quiz?.idx ?? 0)] || {}).length;
+  if (id === 'quiz') return Object.keys(P.odp?.quiz?.[quizId(P.stan?.quiz?.idx ?? 0)] || {}).length;
   if (id === 'powrot' || id === 'start') return Object.keys(P.odp?.start2 || {}).length;
   return Object.keys(P.odp?.[id] || {}).length;
 }
@@ -192,24 +195,19 @@ function sterowanie(id) {
         h(`button.btn.small.${st.krok2 ? 'primary' : 'ghost'}`, { type: 'button', 'aria-pressed': String(!!st.krok2), onclick: () => P.db.set('stan/krok2', st.krok2 ? null : true) }, st.krok2 ? 'Pytanie do wszystkich: otwarte' : 'Otwórz pytanie do wszystkich (krok 2)'),
         przyciskOdslon('start', 'Wyniki eksperymentu'))];
     }
-    case 'z1': return h('div.actions', Z1.pytania.map(q => przyciskOdslon(`z1/${q.id}`, `Odpowiedź ${q.id}`)));
-    case 'z2': return h('div.actions', Z2.map(c => przyciskOdslon(`z2/${c.id}`, c.id)), h('button.btn.small.ghost', { type: 'button', onclick: () => P.db.update('stan/odsloniete', Object.fromEntries(Z2.map(c => [`z2/${c.id}`, true]))) }, 'Wszystkie'));
-    case 'z3': return h('div.actions', Z3.map((s, i) => przyciskOdslon(`z3/${s.id}`, String(i + 1))), h('button.btn.small.ghost', { type: 'button', onclick: () => P.db.update('stan/odsloniete', Object.fromEntries(Z3.map(s => [`z3/${s.id}`, true]))) }, 'Wszystkie'));
-    case 'z4': case 'z5': case 'z6': return h('div.actions', przyciskOdslon(id, id === 'z6' ? 'Wyniki i omówienie' : 'Odpowiedź'));
-    case 'z7': {
-      const odp = P.odp?.z7 || {};
-      return [h('div.actions', przyciskOdslon('z7', 'Diagnoza i lepsze wersje'), st.pokaz?.z7 ? h('button.btn.small.ghost', { type: 'button', onclick: () => P.db.set('stan/pokaz/z7', null) }, 'Ukryj poprawki z ekranu') : null),
+    case 'liczby': return h('div.actions', LICZBY.pytania.map(q => przyciskOdslon(`liczby/${q.id}`, `Odpowiedź ${q.id}`)));
+    case 'couper': return h('div.actions', KLASYFIKACJA.map(c => przyciskOdslon(`couper/${c.id}`, c.id)), h('button.btn.small.ghost', { type: 'button', onclick: () => P.db.update('stan/odsloniete', Object.fromEntries(KLASYFIKACJA.map(c => [`couper/${c.id}`, true]))) }, 'Wszystkie'));
+    case 'zrodla': return h('div.actions', ZRODLA.map((s, i) => przyciskOdslon(`zrodla/${s.id}`, String(i + 1))), h('button.btn.small.ghost', { type: 'button', onclick: () => P.db.update('stan/odsloniete', Object.fromEntries(ZRODLA.map(s => [`zrodla/${s.id}`, true]))) }, 'Wszystkie'));
+    case 'obciazenie': case 'flagi': case 'excel': return h('div.actions', przyciskOdslon(id, id === 'excel' ? 'Wyniki i omówienie' : 'Odpowiedź'));
+    case 'napraw': {
+      const odp = P.odp?.napraw || {};
+      return [h('div.actions', przyciskOdslon('napraw', 'Diagnoza i lepsze wersje'), st.pokaz?.napraw ? h('button.btn.small.ghost', { type: 'button', onclick: () => P.db.set('stan/pokaz/napraw', null) }, 'Ukryj poprawki z ekranu') : null),
         h('ul.p-subs', Object.entries(odp).map(([uid, v]) => h('li',
-          h('b', P.uczestnicy?.[uid]?.nick || '?'), ' ', h('span.muted', Z7.map(q => v?.[q.id]?.q).filter(Boolean)[0] || ''),
-          h('button.btn.small.ghost', { type: 'button', onclick: () => P.db.set('stan/pokaz/z7', uid) }, st.pokaz?.z7 === uid ? 'Na ekranie' : 'Pokaż na ekranie'))))];
+          h('b', P.uczestnicy?.[uid]?.nick || '?'), ' ', h('span.muted', NAPRAW.map(q => v?.[q.id]?.q).filter(Boolean)[0] || ''),
+          h('button.btn.small.ghost', { type: 'button', onclick: () => P.db.set('stan/pokaz/napraw', uid) }, st.pokaz?.napraw === uid ? 'Na ekranie' : 'Pokaż na ekranie'))))];
     }
-    case 'z8': {
-      const odp = P.odp?.z8 || {};
-      return [h('div.actions', st.pokaz?.z8 ? h('button.btn.small.ghost', { type: 'button', onclick: () => P.db.set('stan/pokaz/z8', null) }, 'Bez wyróżnienia') : null),
-        h('ul.p-subs', Object.entries(odp).map(([uid, g]) => h('li', h('b', g.grupa || '?'), ' ', h('span.muted', g.temat || ''),
-          h('button.btn.small.ghost', { type: 'button', onclick: () => P.db.set('stan/pokaz/z8', uid) }, st.pokaz?.z8 === uid ? 'Wyróżniona' : 'Wyróżnij na ekranie'))))];
-    }
-    case 'z9': return sterowanieQuizu();
+    case 'dane': case 'kolejnosc': case 'narzedzia': case 'ai': return h('div.actions', przyciskOdslon(id, 'Odpowiedź'));
+    case 'quiz': return sterowanieQuizu();
     default: return null;
   }
 }
@@ -328,4 +326,3 @@ function potwierdz(tekst, akcja) {
   document.body.append(d); d.showModal();
 }
 
-export { kartaBadania };

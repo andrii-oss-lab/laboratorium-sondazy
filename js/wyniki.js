@@ -1,7 +1,7 @@
 // Punktacja i agregaty liczone z surowych odpowiedzi. Liczymy je po stronie
 // przeglądarki, więc nikt nie może sobie dopisać punktów w bazie.
 
-import { Z1, Z2, Z3, Z5, Z6, QUIZ, quizId, PKT } from './content.js';
+import { LICZBY, KLASYFIKACJA, ZRODLA, FLAGI, EXCEL, QUIZ, DANE, NARZEDZIA, AI_ANKIETA, kolejnoscPoprawna, quizId, PKT } from './content.js';
 import { parsujLiczbe } from './ui.js';
 
 export const odsloniete = (stan, zad, item) => {
@@ -9,8 +9,8 @@ export const odsloniete = (stan, zad, item) => {
   return o === true || (item != null && o && o[item] === true);
 };
 
-export const sprawdzZ6 = (id, wartosc) => {
-  const a = Z6.arkusze.find(x => x.id === id);
+export const sprawdzExcel = (id, wartosc) => {
+  const a = EXCEL.arkusze.find(x => x.id === id);
   const v = parsujLiczbe(wartosc);
   if (!a || !Number.isFinite(v)) return null;
   // procenty można wpisać jako 39,3 albo 0,393
@@ -27,36 +27,45 @@ export const punktyQuiz = (ans, start, czas) => {
 // Szczegóły punktów jednego uczestnika
 export function punkty(uid, odp = {}, stan = {}) {
   let suma = 0;
-  const z1 = odp.z1?.[uid] || {};
-  for (const q of Z1.pytania) if (odsloniete(stan, 'z1', q.id) && z1[q.id] === q.dobra) suma += PKT.zadanie;
-  const z2 = odp.z2?.[uid] || {};
-  for (const c of Z2) if (odsloniete(stan, 'z2', c.id)) {
+  const z1 = odp.liczby?.[uid] || {};
+  for (const q of LICZBY.pytania) if (odsloniete(stan, 'liczby', q.id) && z1[q.id] === q.dobra) suma += PKT.zadanie;
+  const z2 = odp.couper?.[uid] || {};
+  for (const c of KLASYFIKACJA) if (odsloniete(stan, 'couper', c.id)) {
     const a = z2[c.id] || {};
     if (a.p === c.prob) suma += PKT.zadanie / 2;
     if (Number(a.t) === c.typ) suma += PKT.zadanie / 2;
   }
-  const z3 = odp.z3?.[uid] || {};
-  for (const s of Z3) if (odsloniete(stan, 'z3', s.id) && z3[s.id] === s.dobra) suma += PKT.zadanie;
-  if (odsloniete(stan, 'z4')) {
-    const a = odp.z4?.[uid] || {};
+  const z3 = odp.zrodla?.[uid] || {};
+  for (const s of ZRODLA) if (odsloniete(stan, 'zrodla', s.id) && z3[s.id] === s.dobra) suma += PKT.zadanie;
+  if (odsloniete(stan, 'obciazenie')) {
+    const a = odp.obciazenie?.[uid] || {};
     if (a.naj === 'A') suma += PKT.zadanie;
     if (a.min === 'C') suma += PKT.zadanie;
   }
-  if (odsloniete(stan, 'z5')) suma += punktyZ5(odp.z5?.[uid]);
-  const z6 = odp.z6?.[uid] || {};
-  for (const a of Z6.arkusze) if (sprawdzZ6(a.id, z6[a.id])) suma += PKT.zadanie;
-  if (odp.z7?.[uid]) suma += PKT.zadanie;
-  if (odp.z8?.[uid]) suma += PKT.zadanie;
+  if (odsloniete(stan, 'flagi')) suma += punktyFlagi(odp.flagi?.[uid]);
+  const z6 = odp.excel?.[uid] || {};
+  for (const a of EXCEL.arkusze) if (sprawdzExcel(a.id, z6[a.id])) suma += PKT.zadanie;
+  if (odp.napraw?.[uid]) suma += PKT.zadanie;
+  // nowe zadania: punkty po odsłonięciu odpowiedzi
+  const za = (id, lista, klucz) => {
+    if (!odsloniete(stan, id)) return;
+    const a = odp[id]?.[uid] || {};
+    for (const x of lista) if (a[x.id] === klucz(x)) suma += PKT.zadanie / 2;
+  };
+  za('dane', DANE.profile, x => (x.usun ? 1 : 0));
+  za('narzedzia', NARZEDZIA.sytuacje, x => x.dobra);
+  za('ai', AI_ANKIETA.sytuacje, x => x.dobra);
+  if (odsloniete(stan, 'kolejnosc')) suma += (PKT.zadanie / 5) * trafieniaKolejnosci(odp.kolejnosc?.[uid]?.o);
   suma += punktyQuizSuma(uid, odp, stan);
   return suma;
 }
 
-export function punktyZ5(a) {
+export function punktyFlagi(a) {
   if (!a) return 0;
   let s = 0;
-  for (const f of Object.keys(Z5.flagi)) if (a.f?.[f]) s += 50;
-  for (const n of Object.keys(Z5.neutralne)) if (a.f?.[n]) s -= 25;
-  for (const b of Z5.braki) if (!!a.b?.[b.id] === b.brak) s += b.brak ? 25 : 0; else if (a.b?.[b.id]) s -= 25;
+  for (const f of Object.keys(FLAGI.flagi)) if (a.f?.[f]) s += 50;
+  for (const n of Object.keys(FLAGI.neutralne)) if (a.f?.[n]) s -= 25;
+  for (const b of FLAGI.braki) if (!!a.b?.[b.id] === b.brak) s += b.brak ? 25 : 0; else if (a.b?.[b.id]) s -= 25;
   return Math.max(0, s);
 }
 
@@ -112,4 +121,11 @@ export function eksperyment(odp = {}) {
     wypelnilo: decyzje.filter(d => d?.udzial === true).length,
     pominelo: decyzje.filter(d => d?.udzial === false).length,
   };
+}
+
+// Ile bloków ankiety stoi na właściwym miejscu (kolejność zapisana jako "wstep,filtr,…")
+export function trafieniaKolejnosci(zapis) {
+  if (typeof zapis !== 'string') return 0;
+  const o = zapis.split(',');
+  return kolejnoscPoprawna.filter((id, i) => o[i] === id).length;
 }
