@@ -1,0 +1,984 @@
+// Strona uczestnika: dołączenie, eksperyment, zadania 1–9 zgodne ze slajdami i asystent AI.
+
+import { polacz, maFirebase, POKOJ_RE, TS } from './store.js';
+import { DOMYSLNY_POKOJ, ASYSTENT_TIMEOUT_S } from './config.js';
+import { ETAPY, etap, etapLabel, START, Z1, Z2, Z3, Z4, Z5, Z6, Z7, Z8, QUIZ, COUPER, BLEDY, quizId } from './content.js';
+import { h, $, clear, toast, ikona, pl, proc, calk, store as trwaly, kartaStore, debounce } from './ui.js';
+// W trybie demo sesja żyje w karcie (każda karta = osobny uczestnik), w trybie Firebase w przeglądarce.
+const store = maFirebase() ? trwaly : kartaStore;
+import { odsloniete, punkty, ranking, sprawdzZ6, punktyQuiz } from './wyniki.js';
+import { porownanie, wykresSymulacji } from './widoki.js';
+import { diagnoza, liczbaOstrzezen } from './doctor.js';
+import { odpowiedzBazy } from './kb.js';
+import * as SIM from './sim.js';
+
+const S = {
+  db: null, solo: false, nick: '', pokoj: '',
+  stanLive: {}, odp: {}, uczestnicy: {}, online: {}, asystent: {}, asStatus: null,
+  widok: 'start', podazaj: true, etap: null, ui: null,
+  lokalneOdp: [],
+};
+const main = $('#main');
+S.lokalneOdp = store.get('lab-asystent-lokalne', []);
+
+/* ───────────── stan pomocniczy ───────────── */
+const uid = () => S.db?.uid;
+const moje = zad => S.odp?.[zad]?.[uid()];
+const zapisz = (zad, patch) => S.db.update(`odpowiedzi/${zad}/${uid()}`, patch);
+const ustaw = (zad, v) => S.db.set(`odpowiedzi/${zad}/${uid()}`, v);
+const stan = () => (S.solo ? stanSolo() : S.stanLive || {});
+const jawne = (zad, item) => odsloniete(stan(), zad, item);
+const otwarty = id => S.solo || id === 'start' || !!stan().otwarte?.[id] || stan().etap === id;
+
+function stanSolo() {
+  const m = z => S.odp?.[z]?.[uid()] || {};
+  const per = (lista, z, ok) => Object.fromEntries(lista.map(x => [x.id, ok(m(z)[x.id])]));
+  return {
+    otwarte: Object.fromEntries(ETAPY.map(e => [e.id, true])),
+    odsloniete: {
+      start: false,
+      z1: per(Z1.pytania, 'z1', v => v != null),
+      z2: per(Z2, 'z2', v => v?.p != null && v?.t != null),
+      z3: per(Z3, 'z3', v => v != null),
+      z4: !!(m('z4').naj && m('z4').min),
+      z5: !!m('z5').sprawdzone,
+      z6: !!m('z6').pokaz,
+      z7: !!m('z7').t,
+      z8: !!m('z8').t,
+    },
+    quiz: S.quizSolo?.quiz, quizStarty: S.quizSolo?.starty,
+  };
+}
+
+/* ───────────── start ───────────── */
+init();
+
+function init() {
+  const params = new URLSearchParams(location.search);
+  const zLinku = (params.get('pokoj') || '').toUpperCase();
+  const sesja = store.get('lab-sesja');
+  if (sesja?.nick && (!zLinku || zLinku === sesja.pokoj)) dolacz(sesja);
+  else ekranDolaczenia(zLinku || sesja?.pokoj || DOMYSLNY_POKOJ, sesja?.nick || '');
+}
+
+function ekranDolaczenia(pokoj, nick) {
+  document.body.classList.add('joining');
+  const blad = h('p.form-error', { role: 'alert', hidden: true });
+  const fNick = h('input#nick', { name: 'nick', required: true, minLength: 2, maxLength: 24, autocomplete: 'nickname', value: nick, placeholder: 'np. Ania K.' });
+  const fPokoj = h('input#pokoj', { name: 'pokoj', required: true, value: pokoj, maxLength: 12, autocapitalize: 'characters', spellcheck: false, pattern: '[A-Za-z0-9]{3,12}' });
+  const form = h('form.card.join-card', { novalidate: true, onsubmit: e => { e.preventDefault(); wyslij(false); } },
+    h('p.eyebrow', 'Metoda reprezentacyjna · temat 10'),
+    h('h1', 'Laboratorium sondaży'),
+    h('p.lead', 'Ćwiczenia na żywo do prezentacji „Sondaże internetowe: rodzaje i reprezentatywność”. Odpowiadasz u siebie, a wyniki całej sali widać na ekranie.'),
+    h('div.field', h('label', { for: 'nick' }, 'Pseudonim'), fNick, h('small.hint', 'Widoczny w rankingu. Nie podawaj nazwiska, jeśli nie chcesz.')),
+    h('div.field', h('label', { for: 'pokoj' }, 'Kod pokoju'), fPokoj, h('small.hint', 'Podają go prowadzący na slajdzie.')),
+    blad,
+    h('div.actions', h('button.btn.primary', { type: 'submit' }, 'Dołącz do zajęć'),
+      h('button.btn.ghost', { type: 'button', onclick: () => wyslij(true) }, 'Ćwicz samodzielnie')),
+    !maFirebase() ? h('p.notice', ikona('bulb'), ' Tryb demo: synchronizacja działa między kartami tej przeglądarki. Pełny tryb na żywo włącza się po wpisaniu konfiguracji Firebase (README).') : null);
+  function wyslij(solo) {
+    const n = fNick.value.trim(), p = fPokoj.value.trim().toUpperCase();
+    blad.hidden = true;
+    if (n.length < 2) { blad.textContent = 'Pseudonim musi mieć co najmniej 2 znaki.'; blad.hidden = false; fNick.focus(); return; }
+    if (!solo && !POKOJ_RE.test(p)) { blad.textContent = 'Kod pokoju to 3–12 liter lub cyfr.'; blad.hidden = false; fPokoj.focus(); return; }
+    dolacz({ nick: n, pokoj: solo ? 'SOLO' : p, solo });
+  }
+  clear(main, h('div.join-wrap', form));
+  $('#stepper').hidden = true; $('#side').hidden = true; $('#sideToggle').hidden = true;
+  clear($('#user')); clear($('#status'));
+  (nick ? fPokoj : fNick).focus();
+}
+
+async function dolacz(sesja) {
+  clear(main, h('p.loading', { role: 'status' }, 'Łączenie z pokojem…'));
+  try {
+    S.db = await polacz(sesja.pokoj, { solo: sesja.solo });
+  } catch (e) {
+    console.error(e);
+    toast('Nie udało się połączyć z bazą. Sprawdź internet albo konfigurację Firebase.', 'error', 8000);
+    return ekranDolaczenia(sesja.pokoj, sesja.nick);
+  }
+  Object.assign(S, { solo: !!sesja.solo, nick: sesja.nick, pokoj: sesja.pokoj });
+  store.set('lab-sesja', sesja);
+  S.db.onBlad = e => toast(`Nie udało się zapisać (${e?.code || e?.message || 'błąd'}).`, 'error');
+  document.body.classList.remove('joining');
+  if (!S.solo) {
+    S.db.set(`uczestnicy/${uid()}`, { nick: S.nick, t: TS });
+    S.db.obecnosc(`online/${uid()}`, true);
+  }
+  const odsw = debounce(odswiez, 30);
+  S.db.on('odpowiedzi', v => { S.odp = v || {}; odsw(); });
+  if (!S.solo) {
+    S.db.on('stan', v => { const stary = S.stanLive?.etap; S.stanLive = v || {}; odsw(); podazajZa(stary); ciekawostka(); });
+    S.db.on('uczestnicy', v => { S.uczestnicy = v || {}; odsw(); });
+    S.db.on('online', v => { S.online = v || {}; });
+    S.db.on('asystent', v => { S.asystent = v || {}; renderAsystent(); });
+    S.db.on('asystent_status', v => { S.asStatus = v; renderAsystentStatus(); });
+    S.db.onStatus(ok => { S.polaczony = ok; renderStatus(); });
+  }
+  zbudujSzkielet();
+  const start = S.solo ? (store.get('lab-widok-solo') || 'start') : (S.stanLive?.etap || store.get('lab-widok') || 'start');
+  idz(start, { cicho: true });
+  setInterval(() => { renderAsystentStatus(); S.ui?.tick?.(); }, 1000);
+}
+
+function wyloguj() {
+  store.del('lab-sesja');
+  location.href = location.pathname + (S.solo ? '' : `?pokoj=${encodeURIComponent(S.pokoj)}`);
+}
+
+/* ───────────── szkielet: nagłówek, kroki, panel boczny ───────────── */
+function zbudujSzkielet() {
+  renderStatus();
+  clear($('#user'),
+    h('span.points', { title: 'Twoje punkty' }, h('b#pkt', '0'), ' pkt'),
+    h('span.nick', S.nick),
+    h('button.btn.small.ghost', { type: 'button', onclick: wyloguj }, S.solo ? 'Zakończ' : 'Zmień'));
+  const nav = $('#stepper');
+  nav.hidden = false;
+  clear(nav, h('ol', ETAPY.map(e => h('li', h('button.step', {
+    type: 'button', dataset: { id: e.id }, title: etapLabel(e.id), onclick: () => idz(e.id),
+  }, e.nr ? h('span.step-num', e.krotko) : null, h('span.step-name', e.skrot))))),
+  !S.solo ? h('label.follow', h('input', { type: 'checkbox', checked: S.podazaj, onchange: e => { S.podazaj = e.target.checked; if (S.podazaj && stan().etap) idz(stan().etap); } }), ' Podążaj za prowadzącym') : null);
+  zbudujBok();
+}
+
+function renderStatus() {
+  const el = $('#status');
+  if (!S.db) return;
+  const [cls, txt] = S.solo ? ['solo', 'Ćwiczenie samodzielne']
+    : S.db.mode === 'demo' ? ['demo', `Tryb demo · pokój ${S.pokoj}`]
+      : S.polaczony === false ? ['off', 'Brak połączenia – ponawiam…'] : ['on', `Na żywo · pokój ${S.pokoj}`];
+  clear(el, h(`span.status-pill.${cls}`, { role: 'status' }, h('span.dot', { 'aria-hidden': 'true' }), txt));
+}
+
+function renderStepper() {
+  const st = stan();
+  for (const b of document.querySelectorAll('#stepper .step')) {
+    const id = b.dataset.id;
+    const otw = otwarty(id);
+    b.disabled = !otw;
+    b.classList.toggle('live', !S.solo && st.etap === id);
+    b.classList.toggle('done', czyZrobione(id));
+    if (S.widok === id) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    b.setAttribute('aria-label', `${etapLabel(id)}${!otw ? ' (jeszcze zamknięte)' : ''}${!S.solo && st.etap === id ? ' (teraz na zajęciach)' : ''}`);
+  }
+}
+function czyZrobione(id) {
+  const m = moje(id);
+  if (id === 'z9') return !!S.odp?.quiz && Object.values(S.odp.quiz).some(q => q?.[uid()]);
+  if (id === 'powrot') return false;
+  if (id === 'start') return moje('start2')?.y != null;
+  return m != null && (typeof m !== 'object' || Object.keys(m).length > 0);
+}
+
+function podazajZa(stary) {
+  const nowy = S.stanLive?.etap;
+  const pierwszy = !S.mialStan;
+  S.mialStan = true;
+  if (!nowy || nowy === stary) return;
+  if (pierwszy) { if (S.podazaj && nowy !== S.widok) idz(nowy, { cicho: true }); return; }
+  if (S.podazaj && nowy !== S.widok) {
+    idz(nowy, { cicho: true });
+    toast(`Prowadzący otworzył: ${etapLabel(nowy)}`, 'live');
+  } else if (nowy !== S.widok) toast(`Na zajęciach teraz: ${etapLabel(nowy)}`, 'live');
+}
+
+let ostatniaCiekawostka = null;
+function ciekawostka() {
+  const c = S.stanLive?.ciekawostka;
+  if (!c?.tytul || c.t === ostatniaCiekawostka) return;
+  const pierwsze = ostatniaCiekawostka === null;
+  ostatniaCiekawostka = c.t;
+  if (pierwsze && Date.now() - (c.t || 0) > 60000) return; // nie pokazuj starych po odświeżeniu
+  toast(`${c.tytul}: ${c.tekst}`, 'fact', 12000);
+}
+
+function idz(id, { cicho = false } = {}) {
+  if (!etap(id)) id = 'start';
+  if (!otwarty(id)) { if (!cicho) toast('To zadanie prowadzący jeszcze nie otworzyli.', 'info'); return; }
+  S.widok = id;
+  store.set(S.solo ? 'lab-widok-solo' : 'lab-widok', id);
+  const e = etap(id);
+  const tytul = h('h2#tytul', { tabindex: -1 }, e.nr ? `Zadanie ${e.nr} · ${e.tytul}` : e.tytul);
+  const body = h('div.stage-body');
+  const stopka = h('p.stage-foot', { 'aria-live': 'polite' });
+  clear(main, h('article.stage', { 'aria-labelledby': 'tytul' },
+    h('header.stage-head',
+      h('p.eyebrow', e.czesc),
+      tytul,
+      h('p.meta', h('span.chip', e.czas), e.forma ? h('span.chip', e.forma) : null,
+        !S.solo && stan().etap === id ? h('span.chip.live', 'teraz na zajęciach') : null)),
+    body, stopka));
+  S.ui = STAGES[id](body, stopka);
+  odswiez();
+  if (!cicho || document.activeElement === document.body) tytul.focus({ preventScroll: true });
+  window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  S.kontekstAsystenta = id;
+  renderAsystentKontekst();
+}
+
+function odswiez() {
+  if (!S.db) return;
+  if (!S.solo && S.widok && !otwarty(S.widok)) return idz('start', { cicho: true });
+  S.ui?.update?.();
+  renderStepper();
+  const p = $('#pkt');
+  if (p) p.textContent = calk(punkty(uid(), S.odp, stan()));
+}
+
+/* ───────────── komponenty ───────────── */
+function radio(nazwa, opcje, onPick, { legend, klasa = '' } = {}) {
+  const inputs = [];
+  const fs = h(`fieldset.choices${klasa ? '.' + klasa : ''}`,
+    legend ? h('legend.sr-only', legend) : null,
+    opcje.map((o, i) => {
+      const inp = h('input', { type: 'radio', name: nazwa, value: String(i), onchange: () => onPick(i) });
+      inputs.push(inp);
+      return h('label.opt', inp, h('span.opt-mark', { 'aria-hidden': 'true' }), h('span.opt-text', o));
+    }));
+  fs.sync = (wybrana, { zablokuj = false, dobra = null } = {}) => {
+    inputs.forEach((inp, i) => {
+      inp.checked = wybrana === i;
+      inp.disabled = zablokuj;
+      const l = inp.parentElement;
+      l.classList.toggle('correct', dobra === i);
+      l.classList.toggle('wrong', dobra != null && wybrana === i && dobra !== i);
+    });
+  };
+  return fs;
+}
+
+const feedback = (ok, tytul, tekst) => h(`div.feedback.${ok === true ? 'ok' : ok === false ? 'bad' : 'info'}`,
+  h('p.fb-title', ok === true ? ikona('check') : ok === false ? ikona('x') : ikona('bulb'), ' ', tytul),
+  tekst ? h('p', tekst) : null);
+
+const statusStopki = (el, ok, tekstOk, tekstCzeka) => {
+  el.textContent = ok ? tekstOk : tekstCzeka;
+};
+
+/* ───────────── etapy ───────────── */
+const STAGES = {
+  start(body, stopka) {
+    // Krok 1: dobrowolna ankieta (można pominąć). Krok 2: dwa pytania do wszystkich.
+    const krok1 = h('section.card');
+    const krok2 = h('section.card', { hidden: true });
+    const wynik = h('div');
+    body.append(h('p.lead', 'Zanim zaczniemy: krótka ankieta. Jest dobrowolna i nie ma za nią punktów.'), krok1, krok2, wynik);
+    let formularz = false;
+    const wybory = {};
+    const pokazFormularz = () => {
+      const pola = START.dobrowolna.map(q => {
+        const r = radio(`dobr-${q.id}`, q.o, i => { wybory[q.id] = i; }, { legend: q.t, klasa: 'seg' });
+        return h('div', h('p.strong', { 'aria-hidden': 'true' }, q.t), r);
+      });
+      const blad = h('p.form-error', { role: 'alert', hidden: true });
+      clear(krok1, h('h3', 'Krótka ankieta (dobrowolna)'), h('p.muted', '6 pytań, ok. 2 minut.'),
+        h('form.survey-pick', { onsubmit: e => {
+          e.preventDefault();
+          const brak = START.dobrowolna.filter(q => wybory[q.id] == null);
+          if (brak.length) { blad.textContent = `Brakuje odpowiedzi: ${brak.length}.`; blad.hidden = false; return; }
+          ustaw('start', { udzial: true, ...wybory, t: TS }).then(ok => ok && toast('Dziękujemy za wypełnienie ankiety!', 'ok'));
+        } }, pola, blad, h('div.actions', h('button.btn.primary', { type: 'submit' }, 'Wyślij ankietę'), h('button.btn.ghost', { type: 'button', onclick: () => { formularz = false; ustaw('start', { udzial: false, t: TS }); } }, 'Jednak pomijam'))));
+    };
+    const renderKrok1 = m => {
+      if (formularz && !m?.udzial) return;
+      if (m?.udzial === true) return clear(krok1, h('h3', 'Krótka ankieta (dobrowolna)'), feedback(true, 'Dziękujemy, ankieta wysłana.', null));
+      if (m?.udzial === false) return clear(krok1, h('h3', 'Krótka ankieta (dobrowolna)'), h('p', 'W porządku, ankietę pominięto.'),
+        jawne('start') ? null : h('button.btn.small.ghost', { type: 'button', onclick: () => { formularz = true; pokazFormularz(); } }, 'Jednak wypełnię'));
+      clear(krok1, h('h3', 'Krótka ankieta (dobrowolna)'),
+        h('p', '6 krótkich pytań o Twoje zwyczaje, ok. 2 minut. Możesz ją pominąć.'),
+        h('div.actions', h('button.btn.primary', { type: 'button', onclick: () => { formularz = true; pokazFormularz(); } }, 'Wypełnię'),
+          h('button.btn.ghost', { type: 'button', onclick: () => ustaw('start', { udzial: false, t: TS }) }, 'Nie, dziękuję')));
+    };
+    const rY = radio('k2-y', ['Tak', 'Nie'], i => zapisz('start2', { y: i }), { legend: START.pytanie, klasa: 'seg' });
+    const rK = radio('k2-k', ['Tak', 'Nie'], i => zapisz('start2', { k: i }), { legend: START.kontrolne, klasa: 'seg' });
+    krok2.append(h('p.eyebrow', 'Pytanie do wszystkich'), h('h3', 'Dwa pytania, 10 sekund. Odpowiadają wszyscy na sali.'),
+      h('div.stack', h('div', h('p.strong', START.pytanie), rY), h('div', h('p.strong', START.kontrolne), rK)));
+    return {
+      update() {
+        const m = moje('start');
+        const m2 = moje('start2') || {};
+        const j = jawne('start');
+        renderKrok1(m);
+        const otwarty2 = S.solo ? m?.udzial != null : !!stan().krok2;
+        krok2.hidden = !otwarty2;
+        rY.sync(m2.y ?? null, { zablokuj: j }); rK.sync(m2.k ?? null, { zablokuj: j });
+        clear(wynik);
+        if (j && !S.solo) wynik.append(h('div.card', porownanie(ctx())));
+        else if (S.solo && m2.y != null && m2.k != null) wynik.append(feedback(null, 'Na czym polega ten eksperyment?', START.wyjasnienie));
+        const gotowe = m2.y != null && m2.k != null;
+        statusStopki(stopka, gotowe, S.solo ? 'Gotowe.' : 'Dziękujemy! Wyniki całej sali pokażemy na końcu zajęć.',
+          otwarty2 ? 'Odpowiedz na dwa pytania do wszystkich.' : m?.udzial != null ? 'Za chwilę prowadzący zadadzą jeszcze jedno pytanie do wszystkich.' : 'Zdecyduj, czy chcesz wypełnić krótką ankietę.');
+      },
+    };
+  },
+
+  z1(body, stopka) {
+    body.append(h('p.lead', 'Przy każdym pytaniu wybierz jeden przedział. Odpowiedź odsłonimy po głosowaniu.'));
+    const wiersze = Z1.pytania.map(q => {
+      const r = radio(`z1-${q.id}`, Z1.przedzialy, i => zapisz('z1', { [q.id]: i }), { legend: q.tekst, klasa: 'row4' });
+      const fb = h('div');
+      const wyn = h('div');
+      body.append(h('section.card.question', h('h3', h('span.tag', q.id), ' ', q.tekst), r, fb, wyn));
+      return { q, r, fb, wyn };
+    });
+    return {
+      update() {
+        const m = moje('z1') || {};
+        for (const { q, r, fb, wyn } of wiersze) {
+          const j = jawne('z1', q.id);
+          r.sync(m[q.id] ?? null, { zablokuj: j, dobra: j ? q.dobra : null });
+          clear(fb); clear(wyn);
+          if (j) {
+            fb.append(feedback(m[q.id] === q.dobra, `${q.wynik} (${q.zrodlo})`, q.komentarz));
+            if (!S.solo) wyn.append(h('details.class-results', h('summary', 'Jak głosowała sala'), wynikiEtapuJeden('z1', q.id)));
+          }
+        }
+        const n = Object.keys(m).length;
+        statusStopki(stopka, n === 3, 'Wszystkie odpowiedzi zapisane.', `Odpowiedzi: ${n} z 3.`);
+      },
+    };
+  },
+
+  z2(body, stopka) {
+    body.append(
+      h('p.lead', 'Dla każdego badania: probabilistyczne czy nie? Który typ według Coupera (1–8)? Pracujcie w parach.'),
+      h('details.cheat', h('summary', 'Ściąga: typologia Coupera (2000)'),
+        h('div.grid-2',
+          h('div', h('h4', 'Nieprobabilistyczne'), h('ol', COUPER.filter(t => !t.prob).map(t => h('li', { value: t.t }, t.nazwa)))),
+          h('div', h('h4', 'Probabilistyczne'), h('ol', { start: 4 }, COUPER.filter(t => t.prob).map(t => h('li', { value: t.t }, t.nazwa)))))));
+    const wiersze = Z2.map(c => {
+      const prob = radio(`z2p-${c.id}`, ['Probabilistyczne', 'Nieprobabilistyczne'], i => zapisz('z2', { [`${c.id}/p`]: i === 0 }), { legend: `Badanie ${c.id}: rodzaj doboru`, klasa: 'seg' });
+      const sel = h('select', { 'aria-label': `Badanie ${c.id}: typ Coupera`, onchange: e => zapisz('z2', { [`${c.id}/t`]: e.target.value ? Number(e.target.value) : null }) },
+        h('option', { value: '' }, 'Typ Coupera…'),
+        h('optgroup', { label: 'Nieprobabilistyczne' }, COUPER.filter(t => !t.prob).map(t => h('option', { value: t.t }, `${t.t}. ${t.nazwa}`))),
+        h('optgroup', { label: 'Probabilistyczne' }, COUPER.filter(t => t.prob).map(t => h('option', { value: t.t }, `${t.t}. ${t.nazwa}`))));
+      const fb = h('div');
+      body.append(h('section.card.question.case', h('h3', h('span.tag', c.id), ' ', c.opis), h('div.case-controls', prob, sel), fb));
+      return { c, prob, sel, fb };
+    });
+    return {
+      update() {
+        const m = moje('z2') || {};
+        let n = 0;
+        for (const { c, prob, sel, fb } of wiersze) {
+          const a = m[c.id] || {};
+          const j = jawne('z2', c.id);
+          if (a.p != null && a.t != null) n++;
+          prob.sync(a.p == null ? null : a.p ? 0 : 1, { zablokuj: j, dobra: j ? (c.prob ? 0 : 1) : null });
+          if (document.activeElement !== sel) sel.value = a.t ?? '';
+          sel.disabled = j;
+          sel.classList.toggle('correct', j && Number(a.t) === c.typ);
+          sel.classList.toggle('wrong', j && a.t != null && Number(a.t) !== c.typ);
+          clear(fb);
+          if (j) fb.append(feedback(a.p === c.prob && Number(a.t) === c.typ, c.klucz, c.why));
+        }
+        statusStopki(stopka, n === Z2.length, 'Wszystkie badania sklasyfikowane.', `Sklasyfikowane: ${n} z ${Z2.length}.`);
+      },
+    };
+  },
+
+  z3(body, stopka) {
+    body.append(h('p.lead', 'Gdzie gubimy populację? Pokrycie, dobór, braki odpowiedzi czy pomiar?'),
+      h('figure.tse', { 'aria-label': 'Cztery miejsca, w których tracimy populację' },
+        ['Populacja', 'Operat', 'Próba', 'Respondenci', 'Odpowiedzi'].map((t, i) => h('div.tse-step', h('b', t), i ? h('small', BLEDY[i - 1]) : h('small', 'kogo chcemy opisać')))));
+    const wiersze = Z3.map((s, k) => {
+      const r = radio(`z3-${s.id}`, BLEDY, i => zapisz('z3', { [s.id]: i }), { legend: s.opis, klasa: 'row4' });
+      const fb = h('div');
+      body.append(h('section.card.question', h('h3', h('span.tag', String(k + 1)), ' ', s.opis), r, fb));
+      return { s, r, fb };
+    });
+    return {
+      update() {
+        const m = moje('z3') || {};
+        for (const { s, r, fb } of wiersze) {
+          const j = jawne('z3', s.id);
+          r.sync(m[s.id] ?? null, { zablokuj: j, dobra: j ? s.dobra : null });
+          clear(fb);
+          if (j) fb.append(feedback(m[s.id] === s.dobra, s.klucz, s.why));
+        }
+        const n = Object.keys(m).length;
+        statusStopki(stopka, n === Z3.length, 'Wszystkie odpowiedzi zapisane.', `Odpowiedzi: ${n} z ${Z3.length}.`);
+      },
+    };
+  },
+
+  z4(body, stopka) {
+    body.append(h('p.lead', `Trzy sondaże zadają to samo pytanie: ${Z4.pytanie} Ułóżcie je od najbardziej do najmniej obciążonego.`),
+      h('div.grid-3', Z4.sondaze.map(s => h('div.card.survey', h('p.eyebrow', `Sondaż ${s.id}`), h('p.survey-n', `N = ${calk(s.n)}`), h('p', s.opis)))));
+    const rNaj = radio('z4-naj', ['A', 'B', 'C'], i => zapisz('z4', { naj: 'ABC'[i] }), { legend: 'Najbardziej obciążony', klasa: 'seg' });
+    const rMin = radio('z4-min', ['A', 'B', 'C'], i => zapisz('z4', { min: 'ABC'[i] }), { legend: 'Najmniej obciążony', klasa: 'seg' });
+    const fb = h('div');
+    body.append(h('section.card.question.grid-2',
+      h('div', h('h3', 'Najbardziej obciążony'), rNaj),
+      h('div', h('h3', 'Najmniej obciążony'), rMin)), fb);
+
+    // Część 2: sprawdzenie w symulatorze
+    const simBox = h('section.card.sim-z4');
+    body.append(simBox);
+    let wynik = null;
+    const uruchom = () => {
+      wynik = Object.fromEntries(['A', 'B', 'C'].map(id => [id, SIM.sondazZ4(id)]));
+      ustaw('z4sim', { A: wynik.A.est, B: wynik.B.est, C: wynik.C.est, t: TS });
+      rysujSim();
+    };
+    const rysujSim = () => {
+      const odbl = jawne('z4');
+      clear(simBox,
+        h('h3', 'Sprawdź w symulatorze'),
+        h('p', `Populacja: ${calk(SIM.N)} dorosłych. Struktura wieku i korzystanie z AI jak w arkuszu 3 w Excelu. Każde kliknięcie to nowe losowanie, a wynik trafia na ekran sali.`),
+        !odbl ? h('p.muted', ikona('lock'), ' Odblokuje się po odsłonięciu odpowiedzi.') : null,
+        odbl ? h('button.btn.primary', { type: 'button', onclick: uruchom }, ikona('play'), wynik ? ' Przeprowadź jeszcze raz' : ' Przeprowadź trzy sondaże') : null,
+        odbl && wynik ? h('div.sim-results',
+          h('div.grid-3', ['A', 'B', 'C'].map(id => {
+            const w = wynik[id];
+            return h('div.stat', h('p.eyebrow', `Sondaż ${id}`), h('p.stat-big', proc(w.est)),
+              h('p.muted', `odpowiedzi: ${calk(w.n)} · błąd ${w.blad >= 0 ? '+' : ''}${pl(w.blad * 100, 1)} pkt`));
+          })),
+          wykresSymulacji([{ A: wynik.A.est, B: wynik.B.est, C: wynik.C.est }]),
+          h('p.note', `Prawda w populacji: ${proc(SIM.PRAWDA)}. Na ekranie widać wyniki wszystkich osób: A trafia zawsze w to samo, ale złe miejsce.`)) : null);
+    };
+    // Część 3: laboratorium swobodne
+    body.append(laboratoriumSwobodne());
+    return {
+      update() {
+        const m = moje('z4') || {};
+        const j = jawne('z4');
+        rNaj.sync(m.naj ? 'ABC'.indexOf(m.naj) : null, { zablokuj: j, dobra: j ? 0 : null });
+        rMin.sync(m.min ? 'ABC'.indexOf(m.min) : null, { zablokuj: j, dobra: j ? 2 : null });
+        clear(fb);
+        if (j) fb.append(feedback(m.naj === 'A' && m.min === 'C', Z4.klucz, Z4.why));
+        rysujSim();
+        statusStopki(stopka, !!(m.naj && m.min), j ? 'Teraz uruchom symulację i porównaj z resztą sali.' : 'Głos zapisany. Czekamy na odsłonięcie odpowiedzi.', 'Wybierz najbardziej i najmniej obciążony sondaż.');
+      },
+    };
+  },
+
+  z5(body, stopka) {
+    body.append(h('p.lead', 'Kliknij każdy fragment notki, który jest czerwoną flagą. Potem zaznacz, czego w niej brakuje. Szukajcie co najmniej pięciu.'));
+    const spany = {};
+    const fragment = cz => {
+      const id = cz.f || cz.n;
+      if (!id) return cz.t;
+      const b = h('button.flag', { type: 'button', 'aria-pressed': 'false', onclick: () => {
+        if (jawne('z5')) return;
+        const m = moje('z5') || {};
+        zapisz('z5', { [`f/${id}`]: m.f?.[id] ? null : true });
+      } }, cz.t);
+      spany[id] = b;
+      return b;
+    };
+    const notka = h('div.card.article',
+      h('p.eyebrow', 'Fikcyjny przykład'),
+      h('h3.article-title', Z5.naglowek.map(fragment)),
+      h('p', Z5.tresc.map(fragment)));
+    const braki = Z5.braki.map(b => {
+      const inp = h('input', { type: 'checkbox', onchange: e => zapisz('z5', { [`b/${b.id}`]: e.target.checked || null }) });
+      return { b, inp, l: h('label.check', inp, ' ', b.t) };
+    });
+    const sprawdz = S.solo ? h('button.btn.primary', { type: 'button', onclick: () => zapisz('z5', { sprawdzone: true }) }, 'Sprawdź') : null;
+    const fb = h('div');
+    body.append(...[notka, h('fieldset.card.question', h('legend', 'Czego brakuje w notce?'), h('div.checks', braki.map(x => x.l))), sprawdz, fb].filter(Boolean));
+    return {
+      update() {
+        const m = moje('z5') || {};
+        const j = jawne('z5');
+        let n = 0;
+        for (const [id, b] of Object.entries(spany)) {
+          const zazn = !!m.f?.[id];
+          b.setAttribute('aria-pressed', String(zazn));
+          b.disabled = j;
+          const flaga = !!Z5.flagi[id];
+          if (zazn) n++;
+          b.classList.toggle('found', j && flaga && zazn);
+          b.classList.toggle('missed', j && flaga && !zazn);
+          b.classList.toggle('wrong', j && !flaga && zazn);
+        }
+        for (const { b, inp, l } of braki) {
+          inp.checked = !!m.b?.[b.id]; inp.disabled = j;
+          l.classList.toggle('correct', j && b.brak);
+          l.classList.toggle('wrong', j && !b.brak && inp.checked);
+        }
+        if (sprawdz) sprawdz.hidden = j;
+        clear(fb);
+        if (j) {
+          fb.append(h('div.feedback.info', h('p.fb-title', ikona('bulb'), ' Flagi'),
+            h('ul.plain', Object.entries(Z5.flagi).map(([id, f]) => h(`li.${m.f?.[id] ? 'ok' : 'miss'}`, m.f?.[id] ? ikona('check') : ikona('x'), ' ', h('b', `${f.nr === 'bonus' ? 'Bonus' : f.nr + '.'} ${f.nazwa}: `), f.opis)),
+              Object.entries(Z5.neutralne).filter(([id]) => m.f?.[id]).map(([, t]) => h('li.miss', ikona('x'), ' ', h('b', 'To nie był błąd: '), t)),
+              h('li', h('b', '5. '), Z5.podsumowanie))));
+        }
+        statusStopki(stopka, n >= 5, `Zaznaczone fragmenty: ${n}.`, `Zaznaczone fragmenty: ${n}.`);
+      },
+    };
+  },
+
+  z6(body, stopka) {
+    body.append(
+      h('div.card.download',
+        h('div', h('h3', 'Plik do zadania'), h('p', 'Żółte komórki uzupełniacie formułami. Nazwy funkcji polskiego Excela są w arkuszu „Instrukcja”. Pracujcie w parach.')),
+        h('a.btn.primary', { href: Z6.plik, download: '' }, ikona('download'), ' Pobierz Sondaze_zadanie_studenci.xlsx')),
+      h('p.lead', 'Zgłoś wyniki z arkuszy. Sprawdzimy je od razu; poprawne wartości i wnioski pokażemy w omówieniu.'));
+    const TEMATY = { 'Arkusz 1 · 3 min': 'Paradoks dużych danych', 'Arkusz 2 · 4 min': 'Dobór kwotowy', 'Arkusz 3 · 8 min': 'Wagi i efekt schematu (sondaż o AI, N = 500)', 'Bonus dla szybszych': 'Czyszczenie danych' };
+    const pola = [];
+    for (const g of [...new Set(Z6.arkusze.map(a => a.g))]) {
+      const pozycje = Z6.arkusze.filter(a => a.g === g).map(a => {
+        const inp = h('input', { inputmode: 'decimal', autocomplete: 'off', id: `z6-${a.id}`, 'aria-describedby': `z6-${a.id}-st`,
+          onchange: e => zapisz('z6', { [a.id]: e.target.value.trim() || null }) });
+        const st = h('span.field-status', { id: `z6-${a.id}-st` });
+        const wyj = h('p.note', { hidden: true });
+        pola.push({ a, inp, st, wyj });
+        return h('div.field.sheet-field', h('label', { for: `z6-${a.id}` }, a.pytanie), h('div.inline', inp, st), wyj);
+      });
+      const temat = TEMATY[g];
+      body.append(h('section.card.sheet',
+        h('div.sheet-head', h('p.eyebrow', g), h('h3', temat),
+          h('button.btn.small.ghost', { type: 'button', onclick: () => zapytajAsystenta(`Utknąłem w zadaniu z Excela (${g}: ${temat}). Jak to policzyć krok po kroku?`) }, ikona('chat'), ' Podpowiedź')),
+        h('div.sheet-grid', pozycje)));
+    }
+    const pokaz = S.solo ? h('button.btn.ghost', { type: 'button', onclick: () => zapisz('z6', { pokaz: true }) }, 'Pokaż omówienie') : null;
+    const kalk = h('div');
+    body.append(h('div.actions', pokaz), kalk);
+    return {
+      update() {
+        const m = moje('z6') || {};
+        const j = jawne('z6');
+        let ok = 0;
+        for (const { a, inp, st, wyj } of pola) {
+          if (document.activeElement !== inp) inp.value = m[a.id] ?? '';
+          const r = sprawdzZ6(a.id, m[a.id]);
+          if (r) ok++;
+          st.className = `field-status ${r === true ? 'ok' : r === false ? 'bad' : ''}`;
+          clear(st, r === true ? [ikona('check'), ' dobrze'] : r === false ? [ikona('x'), ' jeszcze nie'] : '');
+          wyj.hidden = !j;
+          if (j) wyj.textContent = `Wynik: ${a.fmt === 'proc' ? pl(a.wynik, 1) + '%' : a.fmt === 'dec' ? pl(a.wynik, 2) : calk(a.wynik)}. ${a.wyjasnienie}`;
+        }
+        if (pokaz) pokaz.hidden = j;
+        if (j && !kalk.firstChild) kalk.append(kalkulatorWag());
+        statusStopki(stopka, ok === Z6.arkusze.length, 'Wszystko się zgadza. Brawo!', `Poprawne: ${ok} z ${Z6.arkusze.length}.`);
+      },
+    };
+  },
+
+  z7(body, stopka) {
+    body.append(h('p.lead', 'Popraw trzy pytania. Doktor pytań podpowiada na bieżąco, a prowadzący mogą pokazać Wasze poprawki na ekranie.'));
+    const karty = Z7.map(q => {
+      const fq = h('textarea', { rows: 2, maxLength: 300, 'aria-label': `Twoja wersja pytania ${q.id}` });
+      const fa = h('input', { maxLength: 200, placeholder: 'Odpowiedzi oddziel ukośnikiem /', 'aria-label': `Odpowiedzi do pytania ${q.id}` });
+      const diag = h('ul.diag', { 'aria-live': 'polite' });
+      const odsw = () => clear(diag, diagnoza(fq.value, fa.value).map(d => h(`li.${d.typ}`, h('b', d.tytul), ' ', d.opis)));
+      fq.addEventListener('input', odsw); fa.addEventListener('input', odsw);
+      const fb = h('div');
+      body.append(h('section.card.question.fix',
+        h('div.fix-before', h('p.eyebrow', `Pytanie ${q.id} · przed`), h('p.bad', `„${q.pytanie}”`), h('p.muted', q.odp)),
+        h('div.fix-after', h('p.eyebrow', 'Po poprawce'), fq, fa, diag), fb));
+      return { q, fq, fa, diag, fb, odsw };
+    });
+    const wyslij = h('button.btn.primary', { type: 'button', onclick: () => {
+      const v = { t: TS };
+      for (const k of karty) v[k.q.id] = { q: k.fq.value.trim().slice(0, 300), a: k.fa.value.trim().slice(0, 200) };
+      if (!karty.some(k => k.fq.value.trim())) return toast('Wpisz poprawioną wersję co najmniej jednego pytania.', 'info');
+      ustaw('z7', v).then(ok => ok && toast('Poprawki wysłane.', 'ok'));
+    } }, ikona('send'), ' Wyślij poprawki');
+    body.append(h('div.actions', wyslij), h('details.card.doctor', h('summary', 'Doktor pytań do Twojej własnej ankiety (np. do pracy dyplomowej)'), doktor()));
+    let zaladowane = false;
+    return {
+      update() {
+        const m = moje('z7');
+        const j = jawne('z7');
+        if (m && !zaladowane) { for (const k of karty) { k.fq.value = m[k.q.id]?.q || ''; k.fa.value = m[k.q.id]?.a || ''; k.odsw(); } zaladowane = true; }
+        if (!zaladowane) { karty.forEach(k => k.odsw()); zaladowane = true; }
+        for (const k of karty) { clear(k.fb); if (j) k.fb.append(feedback(null, k.q.diagnoza, k.q.lepiej)); }
+        wyslij.textContent = ''; wyslij.append(ikona('send'), m ? ' Wyślij ponownie' : ' Wyślij poprawki');
+        statusStopki(stopka, !!m, 'Poprawki wysłane.', 'Poprawki nie zostały jeszcze wysłane.');
+      },
+    };
+  },
+
+  z8(body, stopka) {
+    body.append(h('p.lead', 'Grupy 3–4 osobowe. Jedna osoba wypełnia kartę za całą grupę. Po 4 minutach dwie lub trzy grupy prezentują wynik w 30 sekund.'));
+    const f = {};
+    const pole = (id, etykieta, el, hint) => { f[id] = el; el.id = `z8-${id}`; return h('div.field', h('label', { for: el.id }, etykieta), el, hint ? h('small.hint', hint) : null); };
+    const pytania = ['p1', 'p2', 'p3'].map((k, i) => {
+      const inp = h('input', { maxLength: 200, placeholder: i === 2 ? 'np. pytanie ze skalą 1–5' : '' });
+      const badge = h('span.badge');
+      inp.addEventListener('input', () => { const n = liczbaOstrzezen(inp.value); badge.textContent = inp.value.trim() ? (n ? `${n} uwag` : 'OK') : ''; badge.className = `badge ${n ? 'warn' : 'ok'}`; });
+      f[k] = inp; inp.id = `z8-${k}`;
+      return h('div.field.q-field', h('label', { for: inp.id }, `Pytanie ${i + 1}`), h('div.inline', inp, badge));
+    });
+    const temat = radio('z8-temat', Z8.tematy, () => {}, { legend: 'Temat', klasa: 'seg' });
+    const ostrz = h('p.notice.warn', { hidden: true }, ikona('bulb'), ' ', Z8.uwaga);
+    const form = h('form.card.study-form', { onsubmit: e => { e.preventDefault(); wyslij(); } },
+      pole('grupa', 'Grupa (imiona lub nazwa)', h('input', { maxLength: 60, required: true })),
+      h('div.field', h('span.label', 'Temat'), temat),
+      h('h3', '1. Cel i jedna hipoteza'),
+      pole('cel', 'Cel badania', h('textarea', { rows: 2, maxLength: 300 })),
+      pole('hipoteza', 'Hipoteza', h('input', { maxLength: 200 })),
+      h('h3', '2. Dwie zmienne i trzy pytania'),
+      pole('zmienne', 'Zmienne', h('input', { maxLength: 200, placeholder: 'np. czas dojazdu, środek transportu' })),
+      pytania,
+      h('h3', '3. Dobór próby'),
+      h('div.grid-3', pole('kogo', 'Kogo?', h('input', { maxLength: 100 })), pole('skad', 'Skąd?', h('input', { maxLength: 100 })), pole('ile', 'Ile osób?', h('input', { maxLength: 10, inputmode: 'numeric' }))),
+      h('h3', '4. Reprezentatywność'),
+      pole('populacja', 'Dla jakiej populacji wynik będzie reprezentatywny?', h('input', { maxLength: 200 })), ostrz,
+      h('h3', '5. Narzędzie'),
+      h('div.grid-2', pole('narzedzie', 'Narzędzie', h('select', h('option', { value: '' }, 'Wybierz…'), Z8.narzedzia.map(n => h('option', n)))), pole('dlaczego', 'Dlaczego?', h('input', { maxLength: 150 }))),
+      h('div.actions', h('button.btn.primary', { type: 'submit' }, ikona('send'), ' Wyślij kartę grupy')));
+    const sprawdzOstrz = () => {
+      const tekst = `${f.skad.value} ${f.kogo.value}`.toLowerCase(), pop = f.populacja.value.toLowerCase();
+      ostrz.hidden = !(/grup|link|facebook|messenger|discord|znajom|insta/.test(tekst) && /wszys|student|uep|ogół|polac/.test(pop));
+    };
+    form.addEventListener('input', sprawdzOstrz);
+    const wyslij = () => {
+      if (f.grupa.value.trim().length < 2) { f.grupa.focus(); return toast('Podaj nazwę grupy.', 'info'); }
+      const v = { t: TS, temat: Z8.tematy[[...temat.querySelectorAll('input')].findIndex(i => i.checked)] || '' , pytania: {} };
+      for (const k of ['grupa', 'cel', 'hipoteza', 'zmienne', 'kogo', 'skad', 'ile', 'populacja', 'narzedzie', 'dlaczego']) v[k] = f[k].value.trim();
+      for (const k of ['p1', 'p2', 'p3']) v.pytania[k] = f[k].value.trim();
+      ustaw('z8', v).then(ok => ok && toast('Karta grupy wysłana.', 'ok'));
+    };
+    body.append(form);
+    let zaladowane = false;
+    return {
+      update() {
+        const m = moje('z8');
+        if (m && !zaladowane) {
+          for (const k of ['grupa', 'cel', 'hipoteza', 'zmienne', 'kogo', 'skad', 'ile', 'populacja', 'narzedzie', 'dlaczego']) f[k].value = m[k] || '';
+          for (const k of ['p1', 'p2', 'p3']) { f[k].value = m.pytania?.[k] || ''; f[k].dispatchEvent(new Event('input')); }
+          temat.sync(Z8.tematy.indexOf(m.temat));
+          sprawdzOstrz();
+        }
+        zaladowane = zaladowane || !!m;
+        statusStopki(stopka, !!m, 'Karta wysłana. Możecie ją poprawić i wysłać ponownie.', 'Karta nie została jeszcze wysłana.');
+      },
+    };
+  },
+
+  z9(body, stopka) {
+    const box = h('div.quiz');
+    body.append(box);
+    if (S.solo) return quizSolo(box, stopka);
+    let klucz = '';
+    let wybrano = null;
+    const odpowiedz = (idx, i) => {
+      if (wybrano != null) return;
+      wybrano = i;
+      S.db.set(`odpowiedzi/quiz/${quizId(idx)}/${uid()}`, { a: i, t: TS });
+      render(true);
+    };
+    const licznik = h('p.timer', { 'aria-live': 'off' });
+    const render = (wymus = false) => {
+      const st = stan(), q = st.quiz;
+      const k = `${q?.idx}|${q?.faza}`;
+      const mojaOdp = q ? S.odp?.quiz?.[quizId(q.idx)]?.[uid()] : null;
+      if (!wymus && k === klucz && (mojaOdp?.a ?? null) === wybrano) return;
+      klucz = k; wybrano = mojaOdp?.a ?? null;
+      if (!q || q.faza == null) {
+        clear(box, h('div.card.center-block', h('p.big-number', `${QUIZ.length}`), h('p', 'pytań ze wszystkich części prezentacji'), h('p.muted', 'Gramy indywidualnie. Liczy się poprawność i szybkość: od 500 do 1000 punktów za dobrą odpowiedź.')));
+        return;
+      }
+      if (q.faza === 'ranking' || q.faza === 'koniec') {
+        const r = ranking(S.uczestnicy, S.odp, st);
+        const moje = r.findIndex(x => x.uid === uid());
+        clear(box, h('div.card.center-block', h('p.eyebrow', q.faza === 'koniec' ? 'Koniec quizu' : 'Ranking'),
+          h('p.big-number', moje >= 0 ? `${moje + 1}.` : '–'), h('p', `miejsce na ${r.length} · ${calk(r[moje]?.pkt || 0)} pkt`)),
+          h('div.card', h('h3', 'Czołówka'), h('ol.leader', r.slice(0, 5).map(x => h(`li${x.uid === uid() ? '.me' : ''}`, h('span', x.nick), h('span', `${calk(x.pkt)} pkt`))))));
+        return;
+      }
+      const pyt = QUIZ[q.idx];
+      const wynik = q.faza === 'wynik';
+      const przyciski = pyt.a.map((a, i) => h(`button.qa.qa${i}`, {
+        type: 'button', disabled: wybrano != null || wynik, 'aria-pressed': String(wybrano === i), onclick: () => odpowiedz(q.idx, i),
+        class: wynik ? (i === pyt.ok ? 'right' : wybrano === i ? 'wrong' : 'dim') : '',
+      }, h('b', 'ABCD'[i]), h('span', a)));
+      const start = st.quizStarty?.[quizId(q.idx)];
+      clear(box,
+        h('div.quiz-head', h('p.eyebrow', `Pytanie ${q.idx + 1} z ${QUIZ.length}`), wynik ? null : licznik),
+        h('h3.quiz-q', pyt.q),
+        h('div.quiz-answers', przyciski),
+        wynik ? feedback(wybrano === pyt.ok, wybrano === pyt.ok ? `Dobrze! +${punktyQuiz(mojaOdp, start, pyt.czas)} pkt` : wybrano == null ? 'Brak odpowiedzi' : 'Niestety nie', `Poprawna odpowiedź: ${'ABCD'[pyt.ok]}. ${pyt.a[pyt.ok]}`)
+          : wybrano != null ? h('p.muted.center', 'Odpowiedź przyjęta. Czekamy na pozostałych…') : null);
+    };
+    return {
+      update() { render(); },
+      tick() {
+        const st = stan(), q = st.quiz;
+        if (!q || q.faza !== 'pytanie') return;
+        const start = st.quizStarty?.[quizId(q.idx)];
+        if (!start) return;
+        const zostalo = Math.max(0, Math.ceil(QUIZ[q.idx].czas - (S.db.now() - start) / 1000));
+        licznik.textContent = `${zostalo} s`;
+        licznik.classList.toggle('low', zostalo <= 5);
+        if (zostalo === 0 && wybrano == null) $$all('.qa', box).forEach(b => { b.disabled = true; });
+      },
+    };
+  },
+
+  powrot(body, stopka) {
+    const box = h('div');
+    body.append(box);
+    return {
+      update() {
+        const st = stan();
+        const r = ranking(S.solo ? { [uid()]: { nick: S.nick } } : S.uczestnicy, S.odp, st);
+        const moje = r.findIndex(x => x.uid === uid());
+        clear(box,
+          !S.solo && jawne('start') ? h('div.card', porownanie(ctx())) : h('div.card', h('p', S.solo ? START.wyjasnienie : 'Prowadzący zaraz pokażą wynik eksperymentu z początku zajęć: ochotnicy kontra cała sala.')),
+          h('div.card.center-block', h('p.eyebrow', 'Twój wynik'), h('p.big-number', `${calk(r[moje]?.pkt || 0)} pkt`), !S.solo ? h('p', `${moje + 1}. miejsce na ${r.length}`) : null),
+          h('div.card', h('h3', 'Najważniejsze zdanie z zajęć'), h('p.lead', 'O reprezentatywności decyduje dobór próby, a nie internet ani liczba odpowiedzi.'),
+            h('p', 'Chcesz poćwiczyć jeszcze raz? Wybierz „Ćwicz samodzielnie” na ekranie startowym.')));
+        statusStopki(stopka, true, 'Dziękujemy za udział!', '');
+      },
+    };
+  },
+};
+const $$all = (s, root) => [...root.querySelectorAll(s)];
+
+function ctx() { return { stan: stan(), odp: S.odp, uczestnicy: S.uczestnicy, online: S.online }; }
+function wynikiEtapuJeden(zad, item) {
+  const q = Z1.pytania.find(x => x.id === item);
+  const odp = S.odp?.z1 || {};
+  const c = [0, 0, 0, 0];
+  Object.values(odp).forEach(v => { if (Number.isInteger(v?.[item])) c[v[item]]++; });
+  const n = c.reduce((a, b) => a + b, 0);
+  return h('div.bars', c.map((v, i) => h(`div.bar-row${i === q.dobra ? '.hi' : ''}`, h('span.bar-label', Z1.przedzialy[i]), h('span.bar-track', h('span.bar-fill', { style: { width: `${n ? (v / n) * 100 : 0}%` } })), h('span.bar-value', `${n ? Math.round((v / n) * 100) : 0}%`))));
+}
+
+/* ───────────── quiz samodzielny ───────────── */
+function quizSolo(box, stopka) {
+  S.quizSolo = S.quizSolo || { i: 0, quiz: null, starty: {} };
+  const Q = S.quizSolo;
+  const pokaz = () => {
+    if (Q.i >= QUIZ.length) {
+      Q.quiz = { idx: QUIZ.length - 1, faza: 'koniec' };
+      const pk = punkty(uid(), S.odp, stan());
+      clear(box, h('div.card.center-block', h('p.eyebrow', 'Koniec quizu'), h('p.big-number', `${calk(pk)} pkt`), h('p', 'łącznie ze wszystkich zadań'),
+        h('button.btn.ghost', { type: 'button', onclick: () => { Q.i = 0; Q.quiz = null; Q.starty = {}; S.db.set('odpowiedzi/quiz', null).then(pokaz); } }, 'Zagraj jeszcze raz')));
+      return;
+    }
+    const pyt = QUIZ[Q.i];
+    Q.starty[quizId(Q.i)] = Date.now();
+    Q.quiz = { idx: Q.i, faza: 'pytanie' };
+    const fb = h('div');
+    const przyciski = pyt.a.map((a, i) => h(`button.qa.qa${i}`, { type: 'button', onclick: () => {
+      przyciski.forEach((b, k) => { b.disabled = true; b.classList.add(k === pyt.ok ? 'right' : k === i ? 'wrong' : 'dim'); });
+      S.db.set(`odpowiedzi/quiz/${quizId(Q.i)}/${uid()}`, { a: i, t: Date.now() });
+      Q.quiz = { idx: Q.i, faza: 'wynik' };
+      clear(fb, feedback(i === pyt.ok, i === pyt.ok ? 'Dobrze!' : 'Niestety nie', `Poprawna odpowiedź: ${'ABCD'[pyt.ok]}. ${pyt.a[pyt.ok]}`),
+        h('button.btn.primary', { type: 'button', onclick: () => { Q.i++; pokaz(); } }, Q.i + 1 < QUIZ.length ? 'Następne pytanie' : 'Zobacz wynik'));
+      fb.querySelector('button')?.focus();
+    } }, h('b', 'ABCD'[i]), h('span', a)));
+    clear(box, h('div.quiz-head', h('p.eyebrow', `Pytanie ${Q.i + 1} z ${QUIZ.length}`)), h('h3.quiz-q', pyt.q), h('div.quiz-answers', przyciski), fb);
+  };
+  pokaz();
+  return { update() { statusStopki(stopka, false, '', 'Tryb samodzielny: pytania bez limitu czasu.'); } };
+}
+
+/* ───────────── laboratorium swobodne (symulator) ───────────── */
+function laboratoriumSwobodne() {
+  const SHOW = 2000;
+  const maska = new Uint8Array(SHOW);
+  const metoda = h('select#lab-m', Object.entries(SIM.METODY).map(([k, m]) => h('option', { value: k }, m.nazwa)));
+  metoda.value = 'link';
+  const n = h('input#lab-n', { type: 'range', min: 100, max: 10000, step: 100, value: 1000 });
+  const sila = h('input#lab-s', { type: 'range', min: 1, max: 5, step: 0.5, value: 2 });
+  const waz = h('input#lab-w', { type: 'checkbox' });
+  const nOut = h('output', { for: 'lab-n' }), sOut = h('output', { for: 'lab-s' });
+  const opis = h('p.muted');
+  const canvas = h('canvas.pop', { width: 600, height: 300, role: 'img', 'aria-label': 'Populacja: kropki to osoby, obwódką zaznaczone są osoby w próbie' });
+  const wyniki = h('dl.stats');
+  const hist = h('div.hist');
+  let pi = null;
+  const przelicz = () => { pi = SIM.probsFor(metoda.value, Number(n.value), Number(sila.value)); };
+  const jeden = () => {
+    if (!pi) przelicz();
+    const r = SIM.jednaProba(pi, waz.checked, maska);
+    rysuj();
+    const st = (k, v, t) => h('div', { title: t || null }, h('dt', k), h('dd', v));
+    clear(wyniki,
+      st('Wynik sondażu', proc(r.est)), st('Prawda', proc(SIM.PRAWDA)),
+      st('Błąd', `${r.blad >= 0 ? '+' : ''}${pl(r.blad * 100, 1)} pkt`),
+      st('Margines błędu', `±${pl(r.margines * 100, 1)} pkt`, 'Klasyczny margines 95% (z deff po ważeniu)'),
+      st('ρ (korelacja udziału z cechą)', pl(r.rho, 3)),
+      st('Wart tyle, co próba losowa', `${calk(r.nEff)} os.`, 'Liczba osób z prostej próby losowej o takim samym błędzie'));
+  };
+  const rysuj = () => {
+    const g = canvas.getContext('2d');
+    const W = canvas.clientWidth || 600, H = canvas.clientHeight || 300, d = devicePixelRatio || 1;
+    canvas.width = W * d; canvas.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+    const cols = Math.ceil(Math.sqrt(SHOW * W / H)), rows = Math.ceil(SHOW / cols), c = Math.min(W / cols, H / rows), r = c * 0.32;
+    for (let i = 0; i < SHOW; i++) {
+      const x = (i % cols) * c + c / 2, y = Math.floor(i / cols) * c + c / 2;
+      g.beginPath(); g.arc(x, y, r, 0, 7);
+      g.fillStyle = SIM.ai[i] ? '#17795A' : '#C9D6CF'; g.fill();
+      if (maska[i]) { g.lineWidth = 1.6; g.strokeStyle = '#D98E04'; g.beginPath(); g.arc(x, y, r + 1.6, 0, 7); g.stroke(); }
+    }
+  };
+  const powtorz = async btn => {
+    btn.disabled = true;
+    if (!pi) przelicz();
+    const res = await SIM.powtorz(pi, waz.checked, 200, p => { btn.textContent = `Liczę… ${Math.round(p * 100)}%`; });
+    btn.disabled = false; btn.textContent = 'Powtórz 200 razy';
+    const pokr = res.filter(r => r.pokrywa).length / res.length;
+    const vals = res.map(r => r.est);
+    clear(hist, histogram(vals), h('p.note', `Margines błędu objął prawdę w ${proc(pokr, 0)} powtórzeń (powinien w ok. 95%). ${pokr < 0.8 ? 'Większa próba tylko zawęża margines wokół złego wyniku.' : 'Tak działa próba bez obciążenia.'}`));
+  };
+  const zmiana = () => {
+    nOut.textContent = calk(Number(n.value)); sOut.textContent = `×${pl(Number(sila.value), 1)}`;
+    opis.textContent = SIM.METODY[metoda.value].opis;
+    sila.disabled = metoda.value === 'losowa';
+    przelicz(); jeden(); clear(hist);
+  };
+  [metoda, n, sila, waz].forEach(el => el.addEventListener('input', debounce(zmiana, 120)));
+  const btnPow = h('button.btn.ghost', { type: 'button', onclick: e => powtorz(e.currentTarget) }, 'Powtórz 200 razy');
+  const det = h('details.card.lab',
+    h('summary', 'Laboratorium swobodne: sam ustaw sondaż (wzór Menga w praktyce)'),
+    h('div.lab-grid',
+      h('div.lab-controls',
+        h('div.field', h('label', { for: 'lab-m' }, 'Sposób doboru'), metoda, opis),
+        h('div.field', h('label', { for: 'lab-n' }, 'Liczba odpowiedzi: ', nOut), n),
+        h('div.field', h('label', { for: 'lab-s' }, 'Siła samoselekcji: ', sOut), sila),
+        h('label.check', waz, ' Ważenie według wieku (poststratyfikacja)'),
+        h('div.actions', h('button.btn.primary', { type: 'button', onclick: jeden }, 'Nowe losowanie'), btnPow)),
+      h('div', canvas, h('p.legend', h('span.sw.ai'), ' korzysta z AI ', h('span.sw.no'), ' nie korzysta ', h('span.sw.in'), ' w próbie'), wyniki)),
+    hist);
+  det.addEventListener('toggle', () => { if (det.open && !pi) zmiana(); });
+  return det;
+}
+
+function histogram(vals) {
+  const lo = 0.2, hi = 0.9, B = 35, c = Array(B).fill(0);
+  vals.forEach(v => { const k = Math.min(B - 1, Math.max(0, Math.floor(((v - lo) / (hi - lo)) * B))); c[k]++; });
+  const m = Math.max(...c), W = 600, H = 150;
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (t, a, txt) => { const e = document.createElementNS(ns, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); if (txt) e.textContent = txt; return e; };
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H + 22}`, class: 'histogram', role: 'img', 'aria-label': `Rozkład 200 wyników na tle prawdy ${proc(SIM.PRAWDA)}` });
+  c.forEach((v, i) => svg.append(el('rect', { x: (i * W) / B + 1, y: H - (v / m) * H, width: W / B - 2, height: (v / m) * H, class: 'hbar' })));
+  const xt = ((SIM.PRAWDA - lo) / (hi - lo)) * W;
+  svg.append(el('line', { x1: xt, x2: xt, y1: 0, y2: H, class: 'truth' }));
+  for (let t = 0.3; t < 0.9; t += 0.1) svg.append(el('text', { x: ((t - lo) / (hi - lo)) * W, y: H + 18, 'text-anchor': 'middle', class: 'axis' }, `${Math.round(t * 100)}%`));
+  return svg;
+}
+
+/* ───────────── kalkulator wag (po omówieniu Excela) ───────────── */
+function kalkulatorWag() {
+  const P = [25, 35, 40], Y = [70, 45, 15];
+  let n = [250, 175, 75];
+  const wyj = h('div');
+  const suwaki = SIM.WIEK.map((w, i) => {
+    const s = h('input', { type: 'range', min: 10, max: 600, step: 5, value: n[i], 'aria-label': `Liczba osób w próbie, wiek ${w}` });
+    const o = h('output');
+    s.addEventListener('input', () => { n[i] = Number(s.value); licz(); });
+    return { s, o, row: h('div.field', h('label', `Wiek ${w}: `, o, ` (populacja ${P[i]}%, z AI ${Y[i]}%)`), s) };
+  });
+  const licz = () => {
+    const N = n.reduce((a, b) => a + b, 0);
+    const p = n.map(x => x / N), w = P.map((x, i) => x / 100 / p[i]);
+    const bez = n.reduce((s, x, i) => s + x * Y[i], 0) / N;
+    const zW = n.reduce((s, x, i) => s + x * w[i] * Y[i], 0) / n.reduce((s, x, i) => s + x * w[i], 0);
+    const sw = n.reduce((s, x, i) => s + x * w[i], 0), sw2 = n.reduce((s, x, i) => s + x * w[i] * w[i], 0);
+    const deff = N * sw2 / (sw * sw);
+    suwaki.forEach((x, i) => { x.o.textContent = `${n[i]} os. · waga ${pl(w[i], 2)}`; });
+    const st = (k, v) => h('div', h('dt', k), h('dd', v));
+    clear(wyj, h('dl.stats', st('Bez wag', `${pl(bez, 1)}%`), st('Z wagami', `${pl(zW, 1)}%`), st('deff', pl(deff, 2)), st('n efektywne', calk(N / deff))));
+  };
+  licz();
+  return h('section.card', h('h3', 'Kalkulator wag'), h('p', 'Zmień skład próby i zobacz, jak reagują wagi, wynik ważony i deff. Startowe wartości są takie jak w arkuszu 3.'),
+    suwaki.map(x => x.row), wyj);
+}
+
+/* ───────────── doktor pytań (wolny) ───────────── */
+function doktor() {
+  const q = h('textarea#dq', { rows: 2, maxLength: 400, placeholder: 'Wpisz pytanie z własnej ankiety' });
+  const a = h('input#da', { maxLength: 300, placeholder: 'Odpowiedzi oddziel ukośnikiem /' });
+  const out = h('ul.diag', { 'aria-live': 'polite' });
+  const run = () => clear(out, diagnoza(q.value, a.value).map(d => h(`li.${d.typ}`, h('b', d.tytul), ' ', d.opis)));
+  q.addEventListener('input', run); a.addEventListener('input', run); run();
+  return h('div.doctor-body', h('div.field', h('label', { for: 'dq' }, 'Pytanie'), q), h('div.field', h('label', { for: 'da' }, 'Odpowiedzi'), a), out);
+}
+
+/* ───────────── panel boczny: asystent AI ───────────── */
+function zbudujBok() {
+  const side = $('#side');
+  side.hidden = false;
+  const lista = h('div#as-lista.chat', { 'aria-live': 'polite' });
+  const pole = h('textarea#as-pole', { rows: 2, maxLength: 500, placeholder: 'Zapytaj np. jak policzyć wagę albo deff…', 'aria-label': 'Pytanie do asystenta' });
+  pole.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); wyslijAsystent(); } });
+  clear(side, h('section.tabpanel#panel-asystent', { 'aria-labelledby': 'as-tytul' },
+    h('h2#as-tytul.side-title', 'Asystent AI'),
+    h('div#as-status'), h('p#as-kontekst.muted.small'),
+    lista,
+    h('div.chips', ['Jak policzyć wagę?', 'Jak policzyć deff?', 'Co to jest ρ we wzorze Menga?', 'Jaka formuła na margines błędu?'].map(t => h('button.chip-btn', { type: 'button', onclick: () => zapytajAsystenta(t) }, t))),
+    h('form.chat-form', { onsubmit: e => { e.preventDefault(); wyslijAsystent(); } }, pole, h('button.btn.primary', { type: 'submit', 'aria-label': 'Wyślij pytanie' }, ikona('send')))));
+  const fab = $('#sideToggle');
+  fab.hidden = false;
+  fab.onclick = () => { const otw = document.body.classList.toggle('side-open'); fab.setAttribute('aria-expanded', String(otw)); if (otw) $('#as-pole')?.focus(); };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('side-open')) { document.body.classList.remove('side-open'); fab.setAttribute('aria-expanded', 'false'); fab.focus(); } });
+  renderAsystent(); renderAsystentStatus();
+}
+
+const asystentOnline = () => !S.solo && S.asStatus?.online && S.db && (S.db.now() - (S.asStatus.t || 0)) < ASYSTENT_TIMEOUT_S * 1000;
+
+function renderAsystentStatus() {
+  const el = $('#as-status');
+  if (!el) return;
+  const on = asystentOnline();
+  const txt = on ? `Lokalny model online${S.asStatus.model ? ` · ${S.asStatus.model}` : ''}` : 'Odpowiada wbudowana baza wiedzy';
+  if (el.dataset.txt === txt) return;
+  el.dataset.txt = txt;
+  clear(el, h(`span.status-pill.${on ? 'on' : 'demo'}`, h('span.dot', { 'aria-hidden': 'true' }), txt));
+}
+function renderAsystentKontekst() {
+  const el = $('#as-kontekst');
+  if (el) el.textContent = `Kontekst: ${etapLabel(S.kontekstAsystenta || S.widok)}`;
+}
+
+function zapytajAsystenta(tekst) {
+  const pole = $('#as-pole');
+  if (!pole) return;
+  document.body.classList.add('side-open');
+  pole.value = tekst;
+  wyslijAsystent();
+}
+
+async function wyslijAsystent() {
+  const pole = $('#as-pole');
+  const tekst = pole.value.trim();
+  if (tekst.length < 3) return;
+  pole.value = '';
+  const etapId = S.kontekstAsystenta || S.widok;
+  if (S.widok === 'z9' && !S.solo && stan().quiz?.faza === 'pytanie') { toast('W trakcie quizu asystent milczy :)', 'info'); return; }
+  if (asystentOnline()) {
+    const id = await S.db.push('asystent', { uid: uid(), nick: S.nick, etap: etapId, tekst: tekst.slice(0, 500), t: TS, status: 'nowe' });
+    if (id) setTimeout(() => {
+      const a = S.asystent?.[id];
+      if (a && a.status !== 'gotowe') {
+        S.lokalneOdp.push({ id: 'fb' + id, po: id, tekst: '', odp: odpowiedzBazy(tekst, etapId), zrodlo: 'baza (model nie zdążył)', t: Date.now() });
+        store.set('lab-asystent-lokalne', S.lokalneOdp.slice(-30)); renderAsystent();
+      }
+    }, 60000);
+  } else {
+    const odp = odpowiedzBazy(tekst, etapId);
+    if (!S.solo) S.db.push('asystent', { uid: uid(), nick: S.nick, etap: etapId, tekst: tekst.slice(0, 500), t: TS, status: 'baza', odpowiedz: odp });
+    else { S.lokalneOdp.push({ id: 'l' + Date.now(), tekst, odp, zrodlo: 'baza wiedzy', t: Date.now() }); store.set('lab-asystent-lokalne', S.lokalneOdp.slice(-30)); }
+  }
+  renderAsystent();
+}
+
+function renderAsystent() {
+  const lista = $('#as-lista');
+  if (!lista) return;
+  const zBazy = Object.entries(S.asystent || {}).filter(([, a]) => a?.uid === uid()).map(([id, a]) => ({ id, ...a, t: a.t || 0 }));
+  const lokalne = S.solo ? S.lokalneOdp : S.lokalneOdp.filter(x => x.po && S.asystent?.[x.po]?.uid === uid());
+  const wpisy = [...zBazy, ...lokalne].sort((a, b) => (a.t || 0) - (b.t || 0)).slice(-20);
+  const blisko = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 60;
+  clear(lista, !wpisy.length ? h('p.muted.small', 'Asystent tłumaczy krok po kroku i nie podaje gotowych wyników zadań. Lokalny model działa na komputerze prowadzącego.') : null,
+    wpisy.map(w => [
+      w.tekst ? h('div.msg.me', w.tekst) : null,
+      h('div.msg.bot',
+        w.status === 'nowe' ? h('span.typing', 'W kolejce do modelu…')
+          : w.status === 'mysli' ? [w.odpowiedz || '', h('span.typing', { 'aria-label': 'pisze' }, ' ●●●')]
+            : (w.odpowiedz || w.odp || ''),
+        h('small.src', w.zrodlo || (w.status === 'baza' ? 'baza wiedzy' : w.status === 'gotowe' ? `lokalny model${w.model ? ' · ' + w.model : ''}` : ''))),
+    ]));
+  if (blisko) lista.scrollTop = lista.scrollHeight;
+}

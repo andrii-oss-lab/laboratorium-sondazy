@@ -1,0 +1,79 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "klucze": {
+      "$room": {
+        ".read": false,
+        ".write": "auth != null && !data.exists() && $room.matches(/^[A-Z0-9]{3,12}$/)",
+        ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 40"
+      }
+    },
+    "prowadzacy": {
+      "$room": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isString() && newData.val() === root.child('klucze').child($room).val()"
+        }
+      }
+    },
+    "pokoje": {
+      "$room": {
+        ".read": "auth != null",
+        ".validate": "$room.matches(/^[A-Z0-9]{3,12}$/)",
+        "stan": {
+          ".write": "auth != null && root.child('prowadzacy').child($room).child(auth.uid).exists()"
+        },
+        "uczestnicy": {
+          ".write": "auth != null && root.child('prowadzacy').child($room).child(auth.uid).exists()",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['nick']) && newData.child('nick').isString() && newData.child('nick').val().length >= 2 && newData.child('nick').val().length <= 24"
+          }
+        },
+        "online": {
+          ".write": "auth != null && root.child('prowadzacy').child($room).child(auth.uid).exists()",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.val() === true"
+          }
+        },
+        "odpowiedzi": {
+          ".write": "auth != null && root.child('prowadzacy').child($room).child(auth.uid).exists()",
+          "quiz": {
+            "$qid": {
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('pokoje').child($room).child('stan/quiz/qid').val() === $qid && root.child('pokoje').child($room).child('stan/quiz/faza').val() === 'pytanie' && now <= root.child('pokoje').child($room).child('stan/quizStarty').child($qid).val() + root.child('pokoje').child($room).child('stan/quiz/czas').val() * 1000 + 3000",
+                ".validate": "newData.hasChildren(['a', 't']) && newData.child('a').isNumber() && newData.child('a').val() >= 0 && newData.child('a').val() <= 3 && newData.child('t').val() === now"
+              }
+            }
+          },
+          "$zad": {
+            ".validate": "$zad.matches(/^(start|start2|z[1-8]|z4sim)$/)",
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid"
+            }
+          }
+        },
+        "asystent": {
+          ".write": "auth != null && root.child('prowadzacy').child($room).child(auth.uid).exists()",
+          ".indexOn": [
+            "status",
+            "uid"
+          ],
+          "$id": {
+            ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid && (newData.child('status').val() === 'nowe' || newData.child('status').val() === 'baza')",
+            ".validate": "newData.hasChildren(['uid', 'tekst', 'status']) && newData.child('tekst').isString() && newData.child('tekst').val().length <= 500"
+          }
+        },
+        "asystent_status": {
+          ".write": "auth != null && root.child('prowadzacy').child($room).child(auth.uid).exists()"
+        },
+        "$inne": {
+          ".write": false
+        }
+      }
+    }
+  }
+}

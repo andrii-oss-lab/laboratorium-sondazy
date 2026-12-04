@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ekran · Laboratorium sondaży</title>
+  <meta name="description" content="Ekran na projektor z wynikami sali.">
+  <meta name="theme-color" content="#17795A">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400..600&family=Rubik:wght@400..600&display=swap">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="modulepreload" href="js/ekran.js">
+  <script type="module" src="js/ekran.js"></script>
+</head>
+<body class="screen">
+  <header class="screen-bar">
+    <span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#17795A"/><rect x="7" y="17" width="4" height="8" rx="1" fill="#fff"/><rect x="14" y="11" width="4" height="14" rx="1" fill="#fff"/><rect x="21" y="7" width="4" height="18" rx="1" fill="#F2B33D"/></svg><b>Laboratorium sondaży</b></span>
+    <span class="screen-join">Dołącz: <b id="s-link"></b> · kod <b id="s-code" class="code"></b></span>
+    <span id="s-online" class="status-pill on"></span>
+    <button id="s-full" class="btn small ghost" type="button" title="Pełny ekran (klawisz F)">Pełny ekran</button>
+  </header>
+  <main id="main" class="screen-main" aria-live="polite"><p class="loading">Łączenie…</p></main>
+  <div id="s-fact" class="fact" hidden></div>
+</body>
+</html>
