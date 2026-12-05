@@ -264,7 +264,7 @@ function renderBok() {
 const PANELE = {
   uczestnicy(el) {
     const r = ranking(P.uczestnicy, P.odp, P.stan);
-    el.append(h('ol.leader', r.map((x, i) => h('li', h('span.pos', `${i + 1}`), h('span', h(`span.online-dot${P.online?.[x.uid] ? '.on' : ''}`, { 'aria-label': P.online?.[x.uid] ? 'online' : 'offline' }), ' ', x.nick), h('span.pts', `${calk(x.pkt)}`)))));
+    el.append(h('ol.leader', r.map((x, i) => h('li', h('span.pos', `${i + 1}`), h('span', h(`span.online-dot${P.online?.[x.uid] ? '.on' : ''}`, { role: 'img', 'aria-label': P.online?.[x.uid] ? 'online' : 'offline' }), ' ', x.nick), h('span.pts', `${calk(x.pkt)}`)))));
     if (!r.length) el.append(h('p.muted', 'Nikt jeszcze nie dołączył.'));
   },
   asystent(el) {

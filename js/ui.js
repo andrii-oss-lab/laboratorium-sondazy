@@ -53,6 +53,21 @@ export const ikona = name => {
     trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
     up: 'M12 19V5M5 12l7-7 7 7',
     bulb: 'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0012 3z',
+    // ikony etapów
+    clip: 'M9 4h6v3H9zM9 5.5H6v15h12v-15h-3M9 12h6M9 16h4',
+    percent: 'M19 5L5 19M7.5 9.5a2 2 0 100-4 2 2 0 000 4zM16.5 18.5a2 2 0 100-4 2 2 0 000 4z',
+    grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+    funnel: 'M3 4h18l-7 8.5V19l-4 2v-8.5z',
+    table: 'M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14',
+    target: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 16.5a4.5 4.5 0 100-9 4.5 4.5 0 000 9zM12 12h.01',
+    flag: 'M5 21V4M5 4h12l-2.5 4.5L17 13H5',
+    sheet: 'M5 3h14v18H5zM5 9h14M5 15h14M11 3v18',
+    list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
+    wrench: 'M14.5 6.5a4 4 0 00-5.2 5.2L3.5 17.5l3 3 5.8-5.8a4 4 0 005.2-5.2l-2.6 2.6-2.7-.4-.4-2.7z',
+    toolbox: 'M3 8h18v11H3zM8.5 8V5h7v3M3 13h18M10 13v2h4v-2',
+    chip: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
+    trophy: 'M8 4h8v5a4 4 0 01-8 0zM8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M9 21h6M10 17h4',
+    chart: 'M4 20V11M10 20V5M16 20v-6M21 20H3',
   };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.classList.add('ico');
@@ -114,3 +129,13 @@ export const linkUczestnika = pokoj => {
 
 export const policz = (obj, f = () => true) => Object.values(obj || {}).filter(f).length;
 export const debounce = (fn, ms = 400) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+// Krótka animacja (słupki rosną, karty się pojawiają) przy zmianie zadania albo odsłonięciu odpowiedzi.
+export function pulsuj(el) {
+  if (!el) return;
+  el.classList.remove('enter');
+  void el.offsetWidth;
+  el.classList.add('enter');
+  clearTimeout(el._tEnter);
+  el._tEnter = setTimeout(() => el.classList.remove('enter'), 1200);
+}

@@ -3,9 +3,10 @@
 import { polacz, POKOJ_RE } from './store.js';
 import { DOMYSLNY_POKOJ } from './config.js';
 import { etap, etapLabel, QUIZ, quizId } from './content.js';
-import { h, $, clear, debounce, linkUczestnika, ikona } from './ui.js';
+import { h, $, clear, debounce, linkUczestnika, ikona, pulsuj } from './ui.js';
 import { odsloniete } from './wyniki.js';
 import { wynikiEtapu, widokDolacz, tablicaWynikow, opisZadania } from './widoki.js';
+import { ikonaEtapu } from './wykresy.js';
 
 const E = { db: null, stan: {}, odp: {}, uczestnicy: {}, online: {} };
 const main = $('#main');
@@ -33,6 +34,8 @@ async function render() {
   const st = E.stan || {};
   const tryb = st.ekran || 'auto';
   const id = st.etap || 'start';
+  const sig = `${tryb}|${id}|${Object.keys(st.odsloniete || {}).filter(k => k.split('/')[0] === id).sort().join()}|${st.quiz?.idx}|${st.quiz?.faza}`;
+  if (sig !== E.sigAnim) { if (E.sigAnim != null) pulsuj(main); E.sigAnim = sig; }
   $('#s-online').textContent = `${Object.keys(E.online || {}).length} online`;
   // Widok dołączania przerysowujemy tylko, gdy zmieni się lista osób (kod QR jest asynchroniczny)
   if (tryb === 'dolacz' || (tryb === 'auto' && id === 'start' && !odsloniete(st, 'start'))) {
@@ -48,7 +51,7 @@ async function render() {
   if (tryb === 'ranking') return clear(main, h('section.screen-view', h('p.eyebrow', 'Ranking'), h('h1', 'Najlepsze wyniki'), tablicaWynikow(ctx(), 10)));
   const e = etap(id);
   clear(main, h('section.screen-view',
-    h('header.screen-head', h('p.eyebrow', `${e.czesc} · ${e.czas}${e.forma ? ' · ' + e.forma : ''}`), h('h1', etapLabel(id)), id === 'quiz' && st.quiz?.faza === 'pytanie' ? h('p#s-timer.timer.big') : null),
+    h('header.screen-head', h('p.eyebrow', `${e.czesc} · ${e.czas}${e.forma ? ' · ' + e.forma : ''}`), ikonaEtapu(id, 'big'), h('h1', etapLabel(id)), id === 'quiz' && st.quiz?.faza === 'pytanie' ? h('p#s-timer.timer.big') : null),
     opisZadania(id, ctx()),
     wynikiEtapu(id, ctx(), { duzy: true })));
 }

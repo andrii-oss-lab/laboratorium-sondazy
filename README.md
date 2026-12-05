@@ -50,6 +50,7 @@ zmienia tylko prowadzący z PIN-em. Odpowiedzi w quizie przyjmowane są tylko w 
 
 1. Na github.com utwórz **publiczne** repozytorium `laboratorium-sondazy`.
 2. Wgraj zawartość tego folderu (GitHub Desktop, VS Code albo w przeglądarce „Add file → Upload files”), razem z plikiem `.nojekyll`.
+   Na Macu Finder ukrywa pliki z kropką (Cmd+Shift+. je pokazuje). Bez `.nojekyll` GitHub pomija folder `js/vendor`, więc ekran zawiesza się na „Łączenie…” (brak kodu QR). Plik możesz też utworzyć w przeglądarce: „Add file → Create new file”, nazwa `.nojekyll`, pusta treść.
    ```bash
    git init && git add . && git commit -m "Laboratorium sondaży"
    git branch -M main
@@ -126,6 +127,7 @@ js/content.js                             treść wszystkich zadań (jedno źró
 js/store.js                               warstwa danych: Firebase albo tryb demo
 js/sim.js                                 symulator sondaży (populacja jak w Excelu)
 js/wyniki.js, js/widoki.js                punktacja i widoki wyników
+js/wykresy.js                             wykresy i grafiki zadań (oś, mapa Coupera, lejek TSE, karty respondentów, skład prób, krzywa Menga)
 js/doctor.js, js/kb.js                    „Doktor pytań” i baza wiedzy asystenta
 js/uczestnik.js, prowadzacy.js, ekran.js  logika stron
 js/vendor/qrcode.js                       qrcode-generator (MIT, Kazuhiko Arase)
@@ -138,6 +140,7 @@ materialy/                                plik Excel dla studentów
 
 - **„Nie udało się połączyć z bazą”** – sprawdź `databaseURL` w `js/config.js` i czy włączone jest logowanie anonimowe.
 - **Odpowiedzi się nie zapisują** – reguły nie zostały opublikowane albo uczestnik jest offline (status w nagłówku).
-- **Zapomniany PIN** – w konsoli Firebase usuń wpis `klucze/KOD` lub użyj nowego kodu pokoju.
+- **Zapomniany PIN** – w konsoli Firebase usuń wpis `klucze/KOD` lub użyj nowego kodu pokoju. W trybie demo PIN zapisuje się w przeglądarce: użyj nowego kodu pokoju albo wyczyść dane witryny.
+- **Ekran zawiesza się na „Łączenie…”** – w repozytorium brakuje pliku `.nojekyll` (patrz punkt 3).
 - **Asystent offline** – Ollama nie działa (`ollama list`), zły PIN albo brak internetu na laptopie.
 - **Sieć uczelni blokuje stronę** – uczestnicy mogą użyć danych komórkowych; strona działa też na telefonie.

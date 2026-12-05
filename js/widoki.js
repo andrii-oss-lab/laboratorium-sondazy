@@ -5,6 +5,7 @@ import { h, slupki, pl, proc, calk, ikona, qrSvg, linkUczestnika } from './ui.js
 import { START, LICZBY, KLASYFIKACJA, ZRODLA, OBCIAZENIE, FLAGI, EXCEL, NAPRAW, DANE, KOLEJNOSC, kolejnoscPoprawna, NARZEDZIA, AI_ANKIETA, QUIZ, COUPER, BLEDY, quizId } from './content.js';
 import { odsloniete, ranking, rozklad, sprawdzExcel, punktyQuiz, eksperyment, trafieniaKolejnosci } from './wyniki.js';
 import { PRAWDA } from './sim.js';
+import { skalaLiczby, mapaCoupera, lejekTSE, kartaRespondenta, skladSondazy, krzywaMenga } from './wykresy.js';
 
 const ileOdp = o => Object.keys(o || {}).length;
 const procent = (a, b) => (b ? Math.round((a / b) * 100) : 0);
@@ -41,13 +42,14 @@ export function porownanie(ctx, { duzy = false } = {}) {
       h('h3', 'Tożsamość Menga na danych z sali'),
       h('dl.stats', st('udział ochotników f = n/N', pl(g.f, 2)), st('ρ (udział × cecha)', pl(g.rho, 2)), st('σ cechy', pl(g.sigma, 2)), st('ρ · √((N − n)/n) · σ', pkt(g.meng))),
       h('p', `Wzór daje dokładnie różnicę z wykresu (${pkt(g.blad)}). Dla pytania kontrolnego ρ = ${pl(k.rho, 2)}, więc różnica wynosi ${pkt(k.blad)}`)),
+    uwaga ? null : krzywaMenga(g, { interaktywny: !duzy }),
     h('p.note', START.wyjasnienie),
     h('p.note', START.malaGrupa));
 }
 
 const WIDOKI = {
-  start(ctx) {
-    if (odsloniete(ctx.stan, 'start')) return porownanie(ctx);
+  start(ctx, opt = {}) {
+    if (odsloniete(ctx.stan, 'start')) return porownanie(ctx, opt);
     const e = eksperyment(ctx.odp), m = ileOdp(ctx.online);
     return h('div.center-block',
       h('p.big-number', `${Object.keys(ctx.odp?.start || {}).length}`), h('p', `osób zdecydowało o krótkiej ankiecie (z ${m} online)`),
@@ -63,7 +65,8 @@ const WIDOKI = {
       return h('section.result-card',
         h('h3', h('span.tag', q.id), ' ', q.tekst),
         slupki(LICZBY.przedzialy.map((p, i) => ({ label: p, value: c[i], hi: jawne && i === q.dobra })), { format: v => fmtProc(v, n) }),
-        jawne ? h('p.answer', ikona('check'), ` ${q.wynik} `, h('small', q.zrodlo)) : h('p.muted', `${n} odpowiedzi`));
+        jawne ? h('p.answer', ikona('check'), ` ${q.wynik} `, h('small', q.zrodlo)) : h('p.muted', `${n} odpowiedzi`),
+        jawne ? skalaLiczby(q, { glosy: c }) : null);
     }));
   },
 
@@ -109,7 +112,8 @@ const WIDOKI = {
         jawne ? h('p.answer', ikona('check'), ' ', OBCIAZENIE.klucz) : h('p.muted', `${n} głosów`)),
       h('section.result-card',
         h('h3', `Wasze symulacje (${sims.length})`),
-        sims.length ? wykresSymulacji(sims, duzy) : h('p.muted', 'Po odsłonięciu odpowiedzi każdy przeprowadza trzy sondaże w symulatorze. Kropki pojawią się tutaj.')));
+        sims.length ? wykresSymulacji(sims, duzy) : h('p.muted', 'Po odsłonięciu odpowiedzi każdy przeprowadza trzy sondaże w symulatorze. Kropki pojawią się tutaj.')),
+      jawne ? h('section.result-card.span-all', h('h3', 'Kto odpowiada w każdym sondażu?'), skladSondazy()) : null);
   },
 
   flagi(ctx) {
@@ -159,7 +163,7 @@ const WIDOKI = {
   },
 
   dane(ctx, { duzy }) {
-    return wynikiWyboru(ctx, 'dane', DANE.profile, DANE.opcje, x => (x.usun ? 1 : 0), x => x.opis, duzy, DANE.wniosek);
+    return wynikiWyboru(ctx, 'dane', DANE.profile, DANE.opcje, x => (x.usun ? 1 : 0), x => x.opis, duzy, DANE.wniosek, x => kartaRespondenta(x));
   },
 
   kolejnosc(ctx) {
@@ -206,7 +210,7 @@ const WIDOKI = {
 };
 
 // Wspólny widok zadań typu „wybierz jedną z opcji” dla listy sytuacji
-function wynikiWyboru(ctx, id, lista, opcje, klucz, opis, duzy, wniosek) {
+function wynikiWyboru(ctx, id, lista, opcje, klucz, opis, duzy, wniosek, grafika) {
   const odp = ctx.odp?.[id] || {};
   const jawne = odsloniete(ctx.stan, id);
   return h('div.stack',
@@ -214,6 +218,7 @@ function wynikiWyboru(ctx, id, lista, opcje, klucz, opis, duzy, wniosek) {
       const c = rozklad(odp, v => v?.[x.id], opcje.length), n = c.reduce((a, b) => a + b, 0);
       return h('section.result-card.wybor',
         h('h3', h('span.tag', /^[A-Z]$/.test(x.id) ? x.id : String(k + 1)), ' ', opis(x)),
+        grafika ? grafika(x) : null,
         slupki(opcje.map((o, i) => ({ label: o, value: c[i], hi: jawne && i === klucz(x) })), { format: v => fmtProc(v, n) }),
         jawne ? h('p.answer', ikona('check'), ` ${x.why}`) : h('p.muted', `${n} odpowiedzi`));
     })),
@@ -277,8 +282,16 @@ export function opisZadania(id, ctx) {
   const jawne = odsloniete(ctx.stan, id);
   switch (id) {
     case 'liczby': return h('p.task-lead', 'Przy każdym pytaniu zaznaczcie na stronie jeden przedział.');
-    case 'couper': return h('p.task-lead', 'W parach: probabilistyczne czy nie? Który typ według Coupera (1–8)?');
-    case 'zrodla': return h('p.task-lead', 'Pokrycie, dobór, braki odpowiedzi czy pomiar?');
+    case 'couper': {
+      const przyp = {};
+      KLASYFIKACJA.forEach(c => { if (odsloniete(ctx.stan, 'couper', c.id)) (przyp[c.typ] = przyp[c.typ] || []).push(c.id); });
+      return h('div.stack', h('p.task-lead', 'W parach: probabilistyczne czy nie? Który typ według Coupera (1–8)?'), mapaCoupera({ przypisania: przyp }));
+    }
+    case 'zrodla': {
+      const przyp = {};
+      ZRODLA.forEach((x, k) => { if (odsloniete(ctx.stan, 'zrodla', x.id)) (przyp[x.dobra] = przyp[x.dobra] || []).push(String(k + 1)); });
+      return h('div.stack', h('p.task-lead', 'Pokrycie, dobór, braki odpowiedzi czy pomiar? Gdzie w lejku gubimy populację?'), lejekTSE({ przypisania: przyp }));
+    }
     case 'obciazenie': return h('div.stack',
       h('p.task-lead', `Pytanie we wszystkich: ${OBCIAZENIE.pytanie} Który sondaż jest najbardziej, a który najmniej obciążony?`),
       h('div.grid-3', OBCIAZENIE.sondaze.map(s => h('div.result-card.survey', h('p.eyebrow', `Sondaż ${s.id}`), h('p.survey-n', `N = ${calk(s.n)}`), h('p', s.opis)))));

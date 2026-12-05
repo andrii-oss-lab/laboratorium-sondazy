@@ -143,3 +143,16 @@ export function powtorz(pi, wazenie, razy, onChunk) {
     krok();
   });
 }
+
+/* Oczekiwany skład i wynik sondaży z zadania 5 (bez losowania): do wykresu „Kto odpowiada?”. */
+export const SKLAD_POPULACJI = P;
+export function oczekiwane(id) {
+  cacheZ4[id] = cacheZ4[id] || SONDAZE_Z4[id]();
+  const pi = cacheZ4[id];
+  const k = [0, 0, 0], y = [0, 0, 0];
+  for (let i = 0; i < N; i++) { k[wiek[i]] += pi[i]; y[wiek[i]] += pi[i] * ai[i]; }
+  const n = k[0] + k[1] + k[2];
+  const surowo = (y[0] + y[1] + y[2]) / n;
+  const wazony = P.reduce((s, p, h) => s + p * y[h] / k[h], 0);
+  return { n, sklad: k.map(c => c / n), surowo, wynik: WAZ_Z4[id] ? wazony : surowo, wazenie: WAZ_Z4[id] };
+}

@@ -72,14 +72,14 @@ export const LICZBY = {
 
 /* ---------- Zadanie 2: Sklasyfikuj badanie (typologia Coupera, 2000) ---------- */
 export const COUPER = [
-  { t: 1, nazwa: 'Sondy rozrywkowe', prob: false },
-  { t: 2, nazwa: 'Nieograniczona samoselekcja', prob: false },
-  { t: 3, nazwa: 'Panele ochotnicze (opt-in)', prob: false },
-  { t: 4, nazwa: 'Intercept', prob: true },
-  { t: 5, nazwa: 'Lista populacji o wysokim pokryciu', prob: true },
-  { t: 6, nazwa: 'Mixed-mode z opcją web', prob: true },
-  { t: 7, nazwa: 'Losowo rekrutowany panel internautów', prob: true },
-  { t: 8, nazwa: 'Losowy panel całej populacji', prob: true },
+  { t: 1, nazwa: 'Sondy rozrywkowe', prob: false, przyklad: '„Sonda” pod artykułem na portalu' },
+  { t: 2, nazwa: 'Nieograniczona samoselekcja', prob: false, przyklad: 'Link w mediach społecznościowych, otwarty dla każdego' },
+  { t: 3, nazwa: 'Panele ochotnicze (opt-in)', prob: false, przyklad: 'Rejestracja za punkty lub nagrody' },
+  { t: 4, nazwa: 'Intercept', prob: true, przyklad: 'Zaproszenie dla co n-tej osoby odwiedzającej stronę' },
+  { t: 5, nazwa: 'Lista populacji o wysokim pokryciu', prob: true, przyklad: 'Wszyscy studenci z uczelnianych adresów e-mail' },
+  { t: 6, nazwa: 'Mixed-mode z opcją web', prob: true, przyklad: 'CBOS; ESS od rundy 13' },
+  { t: 7, nazwa: 'Losowo rekrutowany panel internautów', prob: true, przyklad: 'Losowa rekrutacja, ale tylko osoby z internetem' },
+  { t: 8, nazwa: 'Losowy panel całej populacji', prob: true, przyklad: 'LISS (Holandia): sprzęt i internet dla osób offline' },
 ];
 export const KLASYFIKACJA = [
   { id: 'A', opis: 'Sonda „Czy…?” pod artykułem na portalu informacyjnym', prob: false, typ: 1, klucz: 'Nieprobabilistyczne · typ 1, sonda rozrywkowa', why: 'Odpowiada, kto chce, i to dla zabawy. Wynik nie mówi nic o populacji.' },
@@ -92,6 +92,22 @@ export const KLASYFIKACJA = [
 
 /* ---------- Zadanie 3: Znajdź źródło błędu (Total Survey Error) ---------- */
 export const BLEDY = ['Pokrycie', 'Dobór (samoselekcja)', 'Braki odpowiedzi', 'Pomiar'];
+// Lejek błędu całkowitego (jak na slajdzie o TSE): etapy i straty między nimi; indeksy strat = indeksy BLEDY.
+export const TSE = {
+  etapy: [
+    { t: 'Populacja', d: 'dorośli w Polsce' },
+    { t: 'Operat', d: 'osoby z internetem' },
+    { t: 'Próba', d: 'zaproszeni lub klikający' },
+    { t: 'Respondenci', d: 'kto skończył' },
+    { t: 'Odpowiedzi', d: 'w bazie danych' },
+  ],
+  straty: [
+    { t: 'Błąd pokrycia', d: 'osoby offline nie mają szans' },
+    { t: 'Błąd doboru', d: 'samoselekcja chętnych' },
+    { t: 'Braki odpowiedzi', d: 'odmawiający są inni' },
+    { t: 'Błąd pomiaru', d: 'pośpiech, sugestia, boty' },
+  ],
+};
 export const ZRODLA = [
   { id: 's1', opis: 'Ankieta o bankowości: osoby bez internetu nie mogą odpowiedzieć', dobra: 0, klucz: 'Błąd pokrycia', why: 'Osoby bez internetu nie są w operacie, więc nie mają szans trafić do próby.' },
   { id: 's2', opis: 'Badanie o komunikacji miejskiej rozesłane na grupie rowerzystów', dobra: 1, klucz: 'Błąd doboru: samoselekcja', why: 'Do próby trafiają ci, których temat obchodzi, a rowerzyści mają inne zdanie niż ogół.' },
@@ -172,6 +188,60 @@ export const EXCEL = {
   wniosek: 'Wagi wyrównały wiek, ale nie usuną samoselekcji wewnątrz grup wieku.',
 };
 
+/* ---------- Zadanie 7: formuły krok po kroku (oznaczenia i komórki jak w pliku Excel) ---------- */
+// t: element wzoru (_{x} = indeks dolny), op: znak działania, wynik: lewa strona wzoru.
+// Wartości i formuły Excela uczestnik widzi dopiero po omówieniu, żeby nie dostać gotowych wyników.
+export const FORMULY = [
+  { id: 'meng', arkusz: 'Arkusz 1 · paradoks dużych danych', excel: '=MIN($A12;$B12/(1-$B12)/D$8^2)', uwaga: 'MIN pilnuje, żeby n efektywne nie przekroczyło n.', czesci: [
+    { t: 'n_{eff}', wynik: true, opis: 'efektywna liczebność: ilu osobom z prostej próby losowej odpowiada próba z samoselekcją.', wartosc: 'ok. 1379 osób przy milionie odpowiedzi i ρ = 0,005' },
+    { op: '=' },
+    { t: 'f', opis: 'frakcja doboru f = n/N, czyli jaka część populacji odpowiedziała (kolumna B).', wartosc: '1 000 000 / 30 000 000 ≈ 0,033' },
+    { op: '/' },
+    { t: '(1 − f)', opis: 'część populacji, która nie odpowiedziała.', wartosc: '≈ 0,967' },
+    { op: '·' },
+    { t: '1/ρ²', opis: 'kara za samoselekcję. ρ to korelacja między udziałem w badaniu a badaną cechą (wiersz 8). Im większe ρ, tym mniejsze n efektywne.', wartosc: 'ρ = 0,005, więc 1/ρ² = 40 000' },
+  ] },
+  { id: 'waga', arkusz: 'Arkusz 3 · waga grupy', excel: '=B7/E7', uwaga: 'Grupa, której w próbie jest za mało (p < P), dostaje wagę większą od 1.', czesci: [
+    { t: 'w_{h}', wynik: true, opis: 'waga każdej ankiety z grupy wieku h (kolumna F).', wartosc: '55+: 2,67; 35–54: 1,00; 18–34: 0,50' },
+    { op: '=' },
+    { t: 'P_{h}', opis: 'udział grupy w populacji, np. z GUS (kolumna B).', wartosc: '55+: 0,40' },
+    { op: '/' },
+    { t: 'p_{h}', opis: 'udział grupy w próbie: p_h = n_h / n (kolumna E).', wartosc: '55+: 75 / 500 = 0,15' },
+  ] },
+  { id: 'wazony', arkusz: 'Arkusz 3 · wynik ważony', excel: '=SUMA(I5:I7)/SUMA(G5:G7)', uwaga: 'Bez wag wychodzi 53,0%, bo w próbie jest za dużo młodych.', czesci: [
+    { t: 'ȳ_{w}', wynik: true, opis: 'odsetek „tak” po ważeniu.', wartosc: '196,25 / 500 = 39,3%' },
+    { op: '=' },
+    { t: 'Σ n_{h}·w_{h}·y_{h}', opis: 'suma kolumny I: ważona liczba odpowiedzi „tak”.', wartosc: '196,25' },
+    { op: '/' },
+    { t: 'Σ n_{h}·w_{h}', opis: 'suma kolumny G. Po poststratyfikacji wychodzi tyle, ile ankiet.', wartosc: '500' },
+  ] },
+  { id: 'deff', arkusz: 'Arkusz 3 · efekt schematu Kisha', excel: '=C8*SUMA(H5:H7)/SUMA(G5:G7)^2', uwaga: 'Im bardziej zróżnicowane wagi, tym większe deff.', czesci: [
+    { t: 'deff', wynik: true, opis: 'ile razy ważenie zwiększa wariancję wyniku w porównaniu z próbą bez wag.', wartosc: '1,54' },
+    { op: '=' },
+    { t: 'n', opis: 'liczba ankiet (komórka C8).', wartosc: '500' },
+    { op: '·' },
+    { t: 'Σ n_{h}·w_{h}²', opis: 'suma kolumny H.', wartosc: 'ok. 770,8' },
+    { op: '/' },
+    { t: '(Σ n_{h}·w_{h})²', opis: 'kwadrat sumy kolumny G.', wartosc: '500² = 250 000' },
+  ] },
+  { id: 'neff', arkusz: 'Arkusz 3 · n efektywne', excel: '=C8/B16', uwaga: '500 ankiet po ważeniu jest wartych tyle, co ok. 324 bez wag.', czesci: [
+    { t: 'n_{eff}', wynik: true, opis: 'ile ankiet bez wag dałoby taką samą precyzję.', wartosc: 'ok. 324' },
+    { op: '=' },
+    { t: 'n', opis: 'liczba ankiet.', wartosc: '500' },
+    { op: '/' },
+    { t: 'deff', opis: 'efekt schematu z wiersza 16.', wartosc: '1,54' },
+  ] },
+  { id: 'margines', arkusz: 'Arkusz 3 · margines błędu po ważeniu', excel: '=1,96*PIERWIASTEK(B14*(1-B14)/B17)*100', uwaga: 'Przy samoselekcji margines i tak nie mówi nic o obciążeniu.', czesci: [
+    { t: 'MoE', wynik: true, opis: 'margines błędu 95% w punktach procentowych.', wartosc: '±5,3 pkt proc. (bez wag ±4,4)' },
+    { op: '=' },
+    { t: '1,96', opis: 'wartość z rozkładu normalnego dla poziomu ufności 95%.', wartosc: '1,96' },
+    { op: '·' },
+    { t: '√(p_{w}(1 − p_{w}) / n_{eff})', opis: 'błąd standardowy odsetka. Po ważeniu bierzemy wynik ważony p_w i n efektywne zamiast n.', wartosc: '√(0,393 · 0,607 / 324) ≈ 0,027' },
+    { op: '·' },
+    { t: '100', opis: 'zamiana na punkty procentowe.', wartosc: '100' },
+  ] },
+];
+
 /* ---------- Zadanie 9: Napraw pytanie ---------- */
 export const NAPRAW = [
   { id: 'A', pytanie: 'Czy nie uważasz, że studia magisterskie są niepotrzebne?', odp: 'Tak / Nie', diagnoza: 'Przeczenie i sugestia', lepiej: '„Na ile zgadzasz się, że studia magisterskie pomagają na rynku pracy?” Skala 1–5 i „nie wiem”.' },
@@ -182,14 +252,16 @@ export const NAPRAW = [
 /* ---------- Zadanie 4: Kogo usunąć z danych? ---------- */
 export const DANE = {
   kontekst: 'Ankieta ma 20 pytań. Mediana czasu wypełniania to 6 minut. Pytanie kontrolne brzmi: „Zaznacz «raczej się nie zgadzam»”.',
+  // Dane do wykresów na kartach respondentów: czas w sekundach, 20 odpowiedzi na skali 1–5 (pytanie 12 to test uwagi, poprawnie = 2).
+  mediana: 360, prog: 0.4, test: 11, testOk: 2,
   opcje: ['Zostaw', 'Usuń'],
   profile: [
-    { id: 'A', opis: 'Czas 1 min 10 s. We wszystkich pytaniach odpowiedź „3”. Pytanie kontrolne niezaliczone.', usun: true, why: 'Speeder (poniżej 40% mediany), straightlining i niezdany test uwagi.' },
-    { id: 'B', opis: 'Czas 5 min 40 s. Odpowiedzi zróżnicowane, test zdany. Pytanie otwarte: „Dojeżdżam tramwajem, zimą częściej autobusem”.', usun: false, why: 'Typowy, rzetelny respondent.' },
-    { id: 'C', opis: 'Czas 2 min 30 s. Odpowiedzi zróżnicowane, test zdany.', usun: false, why: 'Szybki, ale powyżej progu 40% mediany (2 min 24 s) i bez innych sygnałów. Nadgorliwe czyszczenie też zniekształca wynik.' },
-    { id: 'D', opis: 'Czas 6 min 5 s, test zdany. Pytanie otwarte: „Jako model językowy nie mam osobistych doświadczeń, ale…”.', usun: true, why: 'Odpowiedź wygenerowana przez AI: bot albo wklejka z czatu. Test uwagi tego nie wykrył.' },
-    { id: 'E', opis: 'To samo urządzenie i identyczne odpowiedzi jak w ankiecie B, wysłana 40 s później.', usun: true, why: 'Duplikat: ta sama osoba liczyłaby się dwa razy.' },
-    { id: 'F', opis: 'Czas 14 min. Odpowiedzi zróżnicowane, test zdany. Pytanie otwarte: „nie wiem”.', usun: false, why: 'Długi czas i krótka odpowiedź to nie błąd. „Nie wiem” jest uczciwą odpowiedzią.' },
+    { id: 'A', czas: 70, wzor: Array(20).fill(3), opis: 'Czas 1 min 10 s. We wszystkich pytaniach odpowiedź „3”. Pytanie kontrolne niezaliczone.', usun: true, why: 'Speeder (poniżej 40% mediany), straightlining i niezdany test uwagi.' },
+    { id: 'B', czas: 340, wzor: [4, 3, 5, 4, 2, 4, 3, 4, 5, 3, 4, 2, 3, 4, 4, 5, 3, 2, 4, 3], otwarte: 'Dojeżdżam tramwajem, zimą częściej autobusem', opis: 'Czas 5 min 40 s. Odpowiedzi zróżnicowane, test zdany. Pytanie otwarte: „Dojeżdżam tramwajem, zimą częściej autobusem”.', usun: false, why: 'Typowy, rzetelny respondent.' },
+    { id: 'C', czas: 150, wzor: [2, 4, 3, 5, 4, 3, 2, 4, 3, 4, 5, 2, 4, 3, 3, 4, 2, 5, 3, 4], opis: 'Czas 2 min 30 s. Odpowiedzi zróżnicowane, test zdany.', usun: false, why: 'Szybki, ale powyżej progu 40% mediany (2 min 24 s) i bez innych sygnałów. Nadgorliwe czyszczenie też zniekształca wynik.' },
+    { id: 'D', czas: 365, wzor: [3, 4, 4, 2, 5, 3, 4, 3, 2, 4, 4, 2, 3, 5, 4, 3, 4, 2, 3, 4], otwarte: 'Jako model językowy nie mam osobistych doświadczeń, ale…', opis: 'Czas 6 min 5 s, test zdany. Pytanie otwarte: „Jako model językowy nie mam osobistych doświadczeń, ale…”.', usun: true, why: 'Odpowiedź wygenerowana przez AI: bot albo wklejka z czatu. Test uwagi tego nie wykrył.' },
+    { id: 'E', czas: 336, wzor: [4, 3, 5, 4, 2, 4, 3, 4, 5, 3, 4, 2, 3, 4, 4, 5, 3, 2, 4, 3], otwarte: 'Dojeżdżam tramwajem, zimą częściej autobusem', duplikat: 'B', opis: 'To samo urządzenie i identyczne odpowiedzi jak w ankiecie B, wysłana 40 s później.', usun: true, why: 'Duplikat: ta sama osoba liczyłaby się dwa razy.' },
+    { id: 'F', czas: 840, wzor: [5, 4, 4, 3, 4, 2, 5, 4, 3, 3, 4, 2, 4, 4, 5, 3, 3, 4, 2, 4], otwarte: 'nie wiem', opis: 'Czas 14 min. Odpowiedzi zróżnicowane, test zdany. Pytanie otwarte: „nie wiem”.', usun: false, why: 'Długi czas i krótka odpowiedź to nie błąd. „Nie wiem” jest uczciwą odpowiedzią.' },
   ],
   wniosek: 'Czyścimy według reguł ustalonych przed badaniem (czas, test uwagi, duplikaty, odpowiedzi otwarte), a nie „na oko”. Te same reguły ćwiczycie w bonusie w Excelu.',
 };

@@ -2,12 +2,13 @@
 
 import { polacz, maFirebase, POKOJ_RE, TS } from './store.js';
 import { DOMYSLNY_POKOJ, ASYSTENT_TIMEOUT_S } from './config.js';
-import { ETAPY, etap, etapLabel, START, LICZBY, KLASYFIKACJA, ZRODLA, OBCIAZENIE, FLAGI, EXCEL, NAPRAW, DANE, KOLEJNOSC, kolejnoscPoprawna, NARZEDZIA, AI_ANKIETA, QUIZ, COUPER, BLEDY, quizId } from './content.js';
-import { h, $, clear, toast, ikona, pl, proc, calk, store as trwaly, kartaStore, debounce } from './ui.js';
+import { ETAPY, etap, etapLabel, START, LICZBY, KLASYFIKACJA, ZRODLA, OBCIAZENIE, FLAGI, EXCEL, NAPRAW, DANE, KOLEJNOSC, kolejnoscPoprawna, NARZEDZIA, AI_ANKIETA, QUIZ, COUPER, BLEDY, FORMULY, quizId } from './content.js';
+import { h, $, clear, toast, ikona, pl, proc, calk, store as trwaly, kartaStore, debounce, pulsuj } from './ui.js';
 // W trybie demo sesja żyje w karcie (każda karta = osobny uczestnik), w trybie Firebase w przeglądarce.
 const store = maFirebase() ? trwaly : kartaStore;
 import { odsloniete, punkty, ranking, sprawdzExcel, punktyQuiz, trafieniaKolejnosci } from './wyniki.js';
 import { porownanie, wykresSymulacji } from './widoki.js';
+import { ikonaEtapu, skalaLiczby, mapaCoupera, lejekTSE, kartaRespondenta, skladSondazy, pasekSkladu, skalaWyniku, legendaWieku, formulyKrokPoKroku } from './wykresy.js';
 import { diagnoza, liczbaOstrzezen } from './doctor.js';
 import { odpowiedzBazy } from './kb.js';
 import * as SIM from './sim.js';
@@ -209,11 +210,13 @@ function idz(id, { cicho = false } = {}) {
   const stopka = h('p.stage-foot', { 'aria-live': 'polite' });
   clear(main, h('article.stage', { 'aria-labelledby': 'tytul' },
     h('header.stage-head',
-      h('p.eyebrow', e.czesc),
-      tytul,
-      h('p.meta', h('span.chip', e.czas), e.forma ? h('span.chip', e.forma) : null,
-        !S.solo && stan().etap === id ? h('span.chip.live', 'teraz na zajęciach') : null),
-      e.cel ? h('p.goal', h('b', 'Po co: '), e.cel) : null),
+      ikonaEtapu(id),
+      h('div.stage-head-text',
+        h('p.eyebrow', e.czesc),
+        tytul,
+        h('p.meta', h('span.chip', e.czas), e.forma ? h('span.chip', e.forma) : null,
+          !S.solo && stan().etap === id ? h('span.chip.live', 'teraz na zajęciach') : null),
+        e.cel ? h('p.goal', h('b', 'Po co: '), e.cel) : null)),
     body, stopka));
   S.ui = STAGES[id](body, stopka);
   odswiez();
@@ -227,6 +230,9 @@ function odswiez() {
   if (!S.db) return;
   if (!S.solo && S.widok && !otwarty(S.widok)) return idz('start', { cicho: true });
   S.ui?.update?.();
+  const st = stan();
+  const sig = `${S.widok}|${Object.keys(st.odsloniete || {}).filter(k => k.split('/')[0] === S.widok).sort().join()}|${st.quiz?.idx}|${st.quiz?.faza}`;
+  if (sig !== S.sigAnim) { if (S.sigAnim != null) pulsuj(main); S.sigAnim = sig; }
   renderStepper();
   const p = $('#pkt');
   if (p) p.textContent = calk(punkty(uid(), S.odp, stan()));
@@ -338,7 +344,8 @@ const STAGES = {
           clear(fb); clear(wyn);
           if (j) {
             fb.append(feedback(m[q.id] === q.dobra, `${q.wynik} (${q.zrodlo})`, q.komentarz));
-            if (!S.solo) wyn.append(h('details.class-results', h('summary', 'Jak głosowała sala'), wynikiEtapuJeden('liczby', q.id)));
+            wyn.append(skalaLiczby(q, { glosy: S.solo ? null : glosyLiczby(q.id), moja: m[q.id] ?? null }));
+            if (!S.solo) wyn.append(h('details.class-results', h('summary', 'Jak głosowała sala (słupki)'), wynikiEtapuJeden('liczby', q.id)));
           }
         }
         const n = Object.keys(m).length;
@@ -348,12 +355,10 @@ const STAGES = {
   },
 
   couper(body, stopka) {
+    const mapaBox = h('div');
     body.append(
       h('p.lead', 'Dla każdego badania: probabilistyczne czy nie? Który typ według Coupera (1–8)? Pracujcie w parach.'),
-      h('details.cheat', h('summary', 'Ściąga: typologia Coupera (2000)'),
-        h('div.grid-2',
-          h('div', h('h4', 'Nieprobabilistyczne'), h('ol', COUPER.filter(t => !t.prob).map(t => h('li', { value: t.t }, t.nazwa)))),
-          h('div', h('h4', 'Probabilistyczne'), h('ol', { start: 4 }, COUPER.filter(t => t.prob).map(t => h('li', { value: t.t }, t.nazwa)))))));
+      h('details.cheat', { open: true }, h('summary', 'Ściąga: typologia Coupera (2000). Po omówieniu badania pojawią się na mapie.'), mapaBox));
     const wiersze = KLASYFIKACJA.map(c => {
       const prob = radio(`z2p-${c.id}`, ['Probabilistyczne', 'Nieprobabilistyczne'], i => zapisz('couper', { [`${c.id}/p`]: i === 0 }), { legend: `Badanie ${c.id}: rodzaj doboru`, klasa: 'seg' });
       const sel = h('select', { 'aria-label': `Badanie ${c.id}: typ Coupera`, onchange: e => zapisz('couper', { [`${c.id}/t`]: e.target.value ? Number(e.target.value) : null }) },
@@ -380,15 +385,17 @@ const STAGES = {
           clear(fb);
           if (j) fb.append(feedback(a.p === c.prob && Number(a.t) === c.typ, c.klucz, c.why));
         }
+        const przyp = {};
+        for (const { c } of wiersze) if (jawne('couper', c.id)) (przyp[c.typ] = przyp[c.typ] || []).push(c.id);
+        clear(mapaBox, mapaCoupera({ przypisania: przyp }));
         statusStopki(stopka, n === KLASYFIKACJA.length, 'Wszystkie badania sklasyfikowane.', `Sklasyfikowane: ${n} z ${KLASYFIKACJA.length}.`);
       },
     };
   },
 
   zrodla(body, stopka) {
-    body.append(h('p.lead', 'Gdzie gubimy populację? Pokrycie, dobór, braki odpowiedzi czy pomiar?'),
-      h('figure.tse', { 'aria-label': 'Cztery miejsca, w których tracimy populację' },
-        ['Populacja', 'Operat', 'Próba', 'Respondenci', 'Odpowiedzi'].map((t, i) => h('div.tse-step', h('b', t), i ? h('small', BLEDY[i - 1]) : h('small', 'kogo chcemy opisać')))));
+    const lejekBox = h('div');
+    body.append(h('p.lead', 'Gdzie gubimy populację? Pokrycie, dobór, braki odpowiedzi czy pomiar? Po omówieniu numery sytuacji trafią w odpowiednie miejsce lejka.'), lejekBox);
     const wiersze = ZRODLA.map((s, k) => {
       const r = radio(`zrodla-${s.id}`, BLEDY, i => zapisz('zrodla', { [s.id]: i }), { legend: s.opis, klasa: 'row4' });
       const fb = h('div');
@@ -404,6 +411,9 @@ const STAGES = {
           clear(fb);
           if (j) fb.append(feedback(m[s.id] === s.dobra, s.klucz, s.why));
         }
+        const przyp = {};
+        ZRODLA.forEach((x, k) => { if (jawne('zrodla', x.id)) (przyp[x.dobra] = przyp[x.dobra] || []).push(String(k + 1)); });
+        clear(lejekBox, lejekTSE({ przypisania: przyp }));
         const n = Object.keys(m).length;
         statusStopki(stopka, n === ZRODLA.length, 'Wszystkie odpowiedzi zapisane.', `Odpowiedzi: ${n} z ${ZRODLA.length}.`);
       },
@@ -435,6 +445,7 @@ const STAGES = {
         h('h3', 'Sprawdź w symulatorze'),
         h('p', `Populacja: ${calk(SIM.N)} dorosłych. Struktura wieku i korzystanie z AI jak w arkuszu 3 w Excelu. Każde kliknięcie to nowe losowanie, a wynik trafia na ekran sali.`),
         !odbl ? h('p.muted', ikona('lock'), ' Odblokuje się po odsłonięciu odpowiedzi.') : null,
+        odbl ? h('div.sub-block', h('h4', 'Kto odpowiada w każdym sondażu?'), h('p.muted', 'Wartości oczekiwane dla mechanizmów doboru z tego zadania: struktura wieku odpowiadających i wynik na tle prawdy.'), skladSondazy()) : null,
         odbl ? h('button.btn.primary', { type: 'button', onclick: uruchom }, ikona('play'), wynik ? ' Przeprowadź jeszcze raz' : ' Przeprowadź trzy sondaże') : null,
         odbl && wynik ? h('div.sim-results',
           h('div.grid-3', ['A', 'B', 'C'].map(id => {
@@ -544,7 +555,9 @@ const STAGES = {
     }
     const pokaz = S.solo ? h('button.btn.ghost', { type: 'button', onclick: () => zapisz('excel', { pokaz: true }) }, 'Pokaż omówienie') : null;
     const kalk = h('div');
-    body.append(h('div.actions', pokaz), kalk);
+    const fx = formulyKrokPoKroku(FORMULY);
+    let fxJawne = null;
+    body.append(fx.el, h('div.actions', pokaz), kalk);
     return {
       update() {
         const m = moje('excel') || {};
@@ -560,6 +573,7 @@ const STAGES = {
           if (j) wyj.textContent = `Wynik: ${a.fmt === 'proc' ? pl(a.wynik, 1) + '%' : a.fmt === 'dec' ? pl(a.wynik, 2) : calk(a.wynik)}. ${a.wyjasnienie}`;
         }
         if (pokaz) pokaz.hidden = j;
+        if (j !== fxJawne) { fxJawne = j; fx.ustaw(j); }
         if (j && !kalk.firstChild) kalk.append(kalkulatorWag());
         statusStopki(stopka, ok === EXCEL.arkusze.length, 'Wszystko się zgadza. Brawo!', `Poprawne: ${ok} z ${EXCEL.arkusze.length}.`);
       },
@@ -607,7 +621,7 @@ const STAGES = {
     const karty = DANE.profile.map(x => {
       const r = radio(`dane-${x.id}`, DANE.opcje, i => zapisz('dane', { [x.id]: i }), { legend: `Respondent ${x.id}`, klasa: 'seg' });
       const fb = h('div');
-      body.append(h('section.card.question.case', h('h3', h('span.tag', x.id), ' ', x.opis), r, fb));
+      body.append(h('section.card.question.case.resp-card', h('h3', h('span.tag', x.id), ' Respondent ', x.id), kartaRespondenta(x), h('p.resp-opis', x.opis), r, fb));
       return { x, r, fb };
     });
     const wniosek = h('div');
@@ -805,11 +819,14 @@ const STAGES = {
 const $$all = (s, root) => [...root.querySelectorAll(s)];
 
 function ctx() { return { stan: stan(), odp: S.odp, uczestnicy: S.uczestnicy, online: S.online }; }
+function glosyLiczby(item) {
+  const c = [0, 0, 0, 0];
+  Object.values(S.odp?.liczby || {}).forEach(v => { if (Number.isInteger(v?.[item])) c[v[item]]++; });
+  return c;
+}
 function wynikiEtapuJeden(zad, item) {
   const q = LICZBY.pytania.find(x => x.id === item);
-  const odp = S.odp?.liczby || {};
-  const c = [0, 0, 0, 0];
-  Object.values(odp).forEach(v => { if (Number.isInteger(v?.[item])) c[v[item]]++; });
+  const c = glosyLiczby(item);
   const n = c.reduce((a, b) => a + b, 0);
   return h('div.bars', c.map((v, i) => h(`div.bar-row${i === q.dobra ? '.hi' : ''}`, h('span.bar-label', LICZBY.przedzialy[i]), h('span.bar-track', h('span.bar-fill', { style: { width: `${n ? (v / n) * 100 : 0}%` } })), h('span.bar-value', `${n ? Math.round((v / n) * 100) : 0}%`))));
 }
@@ -950,7 +967,16 @@ function kalkulatorWag() {
     const deff = N * sw2 / (sw * sw);
     suwaki.forEach((x, i) => { x.o.textContent = `${n[i]} os. · waga ${pl(w[i], 2)}`; });
     const st = (k, v) => h('div', h('dt', k), h('dd', v));
-    clear(wyj, h('dl.stats', st('Bez wag', `${pl(bez, 1)}%`), st('Z wagami', `${pl(zW, 1)}%`), st('deff', pl(deff, 2)), st('n efektywne', calk(N / deff))));
+    const prawda = P.reduce((a, x, i) => a + (x / 100) * (Y[i] / 100), 0);
+    clear(wyj,
+      h('div.sklad.kw',
+        h('div.sk-head', h('span'), h('span', 'Struktura wieku'), h('span', 'Odsetek „tak”')),
+        h('div.sk-row', h('div.sk-lab', h('b', 'Twoja próba'), h('small', `${calk(N)} osób`)), pasekSkladu(p),
+          skalaWyniku([{ v: bez / 100, klasa: 'raw', etykieta: 'bez wag' }, { v: zW / 100, klasa: 'final', etykieta: 'z wagami' }], { prawda })),
+        h('div.sk-row', h('div.sk-lab', h('b', 'Populacja'), h('small', 'GUS')), pasekSkladu(P.map(x => x / 100)), skalaWyniku([], { prawda })),
+        h('div.sk-foot', legendaWieku(), h('p.legend', h('span.sw.raw'), ' bez wag ', h('span.sw.final'), ' z wagami ', h('span.sw.truth'), ` prawda ${pl(prawda * 100, 1)}%`))),
+      h('dl.stats', st('Bez wag', `${pl(bez, 1)}%`), st('Z wagami', `${pl(zW, 1)}%`), st('deff', pl(deff, 2)), st('n efektywne', calk(N / deff))),
+      h('p.note', 'Wagi przywracają strukturę populacji, ale im bardziej próba od niej odbiega, tym większe deff i mniejsze n efektywne.'));
   };
   licz();
   return h('section.card', h('h3', 'Kalkulator wag'), h('p', 'Zmień skład próby i zobacz, jak reagują wagi, wynik ważony i deff. Startowe wartości są takie jak w arkuszu 3.'),
@@ -974,15 +1000,26 @@ function zbudujBok() {
   const lista = h('div#as-lista.chat', { 'aria-live': 'polite' });
   const pole = h('textarea#as-pole', { rows: 2, maxLength: 500, placeholder: 'Zapytaj np. jak policzyć wagę albo deff…', 'aria-label': 'Pytanie do asystenta' });
   pole.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); wyslijAsystent(); } });
+  const fab = $('#sideToggle');
+  const szeroki = () => matchMedia('(min-width: 1181px)').matches;
+  const ustawZwiniety = z => {
+    document.body.classList.toggle('side-zwiniety', z);
+    trwaly.set('lab-bok-zwiniety', z);
+    if (szeroki()) fab.setAttribute('aria-expanded', String(!z));
+  };
   clear(side, h('section.tabpanel#panel-asystent', { 'aria-labelledby': 'as-tytul' },
-    h('h2#as-tytul.side-title', 'Asystent AI'),
+    h('div.side-head', h('h2#as-tytul.side-title', 'Asystent AI'),
+      h('button.btn.ghost.side-hide', { type: 'button', 'aria-controls': 'side', onclick: () => { ustawZwiniety(true); fab.focus(); } }, 'Zwiń')),
     h('div#as-status'), h('p#as-kontekst.muted.small'),
     lista,
     h('div.chips', ['Jak policzyć wagę?', 'Jak policzyć deff?', 'Co to jest ρ we wzorze Menga?', 'Jaka formuła na margines błędu?'].map(t => h('button.chip-btn', { type: 'button', onclick: () => zapytajAsystenta(t) }, t))),
     h('form.chat-form', { onsubmit: e => { e.preventDefault(); wyslijAsystent(); } }, pole, h('button.btn.primary', { type: 'submit', 'aria-label': 'Wyślij pytanie' }, ikona('send')))));
-  const fab = $('#sideToggle');
   fab.hidden = false;
-  fab.onclick = () => { const otw = document.body.classList.toggle('side-open'); fab.setAttribute('aria-expanded', String(otw)); if (otw) $('#as-pole')?.focus(); };
+  ustawZwiniety(!!trwaly.get('lab-bok-zwiniety', false));
+  fab.onclick = () => {
+    if (szeroki()) { ustawZwiniety(false); $('#as-pole')?.focus(); return; }
+    const otw = document.body.classList.toggle('side-open'); fab.setAttribute('aria-expanded', String(otw)); if (otw) $('#as-pole')?.focus();
+  };
   addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('side-open')) { document.body.classList.remove('side-open'); fab.setAttribute('aria-expanded', 'false'); fab.focus(); } });
   renderAsystent(); renderAsystentStatus();
 }
@@ -1007,6 +1044,7 @@ function zapytajAsystenta(tekst) {
   const pole = $('#as-pole');
   if (!pole) return;
   document.body.classList.add('side-open');
+  document.body.classList.remove('side-zwiniety');
   pole.value = tekst;
   wyslijAsystent();
 }
