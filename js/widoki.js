@@ -112,8 +112,7 @@ const WIDOKI = {
         jawne ? h('p.answer', ikona('check'), ' ', OBCIAZENIE.klucz) : h('p.muted', `${n} głosów`)),
       h('section.result-card',
         h('h3', `Wasze symulacje (${sims.length})`),
-        sims.length ? wykresSymulacji(sims, duzy) : h('p.muted', 'Po odsłonięciu odpowiedzi każdy przeprowadza trzy sondaże w symulatorze. Kropki pojawią się tutaj.')),
-      jawne ? h('section.result-card.span-all', h('h3', 'Kto odpowiada w każdym sondażu?'), skladSondazy()) : null);
+        sims.length ? wykresSymulacji(sims, duzy) : h('p.muted', 'Po odsłonięciu odpowiedzi każdy przeprowadza trzy sondaże w symulatorze. Kropki pojawią się tutaj.')));
   },
 
   flagi(ctx) {
@@ -294,7 +293,8 @@ export function opisZadania(id, ctx) {
     }
     case 'obciazenie': return h('div.stack',
       h('p.task-lead', `Pytanie we wszystkich: ${OBCIAZENIE.pytanie} Który sondaż jest najbardziej, a który najmniej obciążony?`),
-      h('div.grid-3', OBCIAZENIE.sondaze.map(s => h('div.result-card.survey', h('p.eyebrow', `Sondaż ${s.id}`), h('p.survey-n', `N = ${calk(s.n)}`), h('p', s.opis)))));
+      h('div.grid-3', OBCIAZENIE.sondaze.map(s => h('div.result-card.survey', h('p.eyebrow', `Sondaż ${s.id}`), h('p.survey-n', `N = ${calk(s.n)}`), h('p', s.opis)))),
+      h('section.result-card', h('h3', 'Kto odpowiada w każdym sondażu?'), skladSondazy({ wynik: jawne })));
     case 'flagi': {
       const span = cz => (cz.f && jawne ? h('mark.flag-on', cz.t) : cz.t);
       return h('div.stack',

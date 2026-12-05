@@ -133,20 +133,22 @@ export function skalaWyniku(punkty, { prawda = SIM.PRAWDA, od = 0.2, doo = 0.9, 
 
 /* ───────────── Zadanie 5: kto odpowiada w sondażach A, B, C ───────────── */
 let oczekiwaneCache = null;
-export function skladSondazy() {
+export function skladSondazy({ wynik = true } = {}) {
   oczekiwaneCache = oczekiwaneCache || Object.fromEntries(['A', 'B', 'C'].map(id => [id, SIM.oczekiwane(id)]));
   const O = oczekiwaneCache;
   const wiersz = (etykieta, podpis, sklad, punkty) => h('div.sk-row',
     h('div.sk-lab', h('b', etykieta), h('small', podpis)),
     pasekSkladu(sklad),
-    skalaWyniku(punkty));
-  return h('div.sklad',
-    h('div.sk-head', h('span'), h('span', 'Struktura wieku odpowiadających'), h('span', 'Wynik: korzysta z AI')),
+    wynik ? skalaWyniku(punkty) : null);
+  return h(`div.sklad${wynik ? '' : '.bez-wyniku'}`,
+    h('div.sk-head', h('span'), h('span', 'Struktura wieku odpowiadających'), wynik ? h('span', 'Wynik: korzysta z AI') : null),
     wiersz('Populacja', `${calk(SIM.N)} osób`, SIM.SKLAD_POPULACJI, []),
     ['A', 'B', 'C'].map(id => wiersz(`Sondaż ${id}`, `ok. ${calk(O[id].n)} odpowiedzi${O[id].wazenie ? ' · z wagami' : ' · bez wag'}`, O[id].sklad,
       O[id].wazenie ? [{ v: O[id].surowo, klasa: 'raw', etykieta: 'bez wag' }, { v: O[id].wynik, klasa: 'final', etykieta: 'z wagami' }] : [{ v: O[id].wynik, klasa: 'final', etykieta: 'wynik' }])),
-    h('div.sk-foot', legendaWieku(), h('p.legend', h('span.sw.raw'), ' bez wag ', h('span.sw.final'), ' wynik końcowy ', h('span.sw.truth'), ` prawda ${proc(SIM.PRAWDA)}`)),
-    h('p.note', `B ma taką samą strukturę wieku jak populacja (kwoty), a mimo to przestrzeliwuje o ${pl((O.B.wynik - SIM.PRAWDA) * 100, 0)} pkt: wewnątrz grup wieku zgłaszają się chętniejsi. A ma 4500 odpowiedzi i ${pl((O.A.wynik - SIM.PRAWDA) * 100, 0)} pkt błędu. C ma tylko ok. ${calk(O.C.n)} odpowiedzi, a po ważeniu jest najbliżej prawdy.`));
+    h('div.sk-foot', legendaWieku(), wynik ? h('p.legend', h('span.sw.raw'), ' bez wag ', h('span.sw.final'), ' wynik końcowy ', h('span.sw.truth'), ` prawda ${proc(SIM.PRAWDA)}`) : null),
+    wynik
+      ? h('p.note', `B ma taką samą strukturę wieku jak populacja (kwoty), a mimo to przestrzeliwuje o ${pl((O.B.wynik - SIM.PRAWDA) * 100, 0)} pkt: wewnątrz grup wieku zgłaszają się chętniejsi. A ma 4500 odpowiedzi i ${pl((O.A.wynik - SIM.PRAWDA) * 100, 0)} pkt błędu. C ma tylko ok. ${calk(O.C.n)} odpowiedzi, a po ważeniu jest najbliżej prawdy.`)
+      : h('p.sk-lock', ikona('lock'), ' Wynik każdego sondażu na tle prawdy pokażemy po odsłonięciu odpowiedzi.'));
 }
 
 /* ───────────── Eksperyment: krzywa tożsamości Menga ───────────── */

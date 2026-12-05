@@ -129,13 +129,3 @@ export const linkUczestnika = pokoj => {
 
 export const policz = (obj, f = () => true) => Object.values(obj || {}).filter(f).length;
 export const debounce = (fn, ms = 400) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
-
-// Krótka animacja (słupki rosną, karty się pojawiają) przy zmianie zadania albo odsłonięciu odpowiedzi.
-export function pulsuj(el) {
-  if (!el) return;
-  el.classList.remove('enter');
-  void el.offsetWidth;
-  el.classList.add('enter');
-  clearTimeout(el._tEnter);
-  el._tEnter = setTimeout(() => el.classList.remove('enter'), 1200);
-}

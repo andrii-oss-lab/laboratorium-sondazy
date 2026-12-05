@@ -3,7 +3,7 @@
 import { polacz, POKOJ_RE } from './store.js';
 import { DOMYSLNY_POKOJ } from './config.js';
 import { etap, etapLabel, QUIZ, quizId } from './content.js';
-import { h, $, clear, debounce, linkUczestnika, ikona, pulsuj } from './ui.js';
+import { h, $, clear, debounce, linkUczestnika, ikona } from './ui.js';
 import { odsloniete } from './wyniki.js';
 import { wynikiEtapu, widokDolacz, tablicaWynikow, opisZadania } from './widoki.js';
 import { ikonaEtapu } from './wykresy.js';
@@ -34,8 +34,6 @@ async function render() {
   const st = E.stan || {};
   const tryb = st.ekran || 'auto';
   const id = st.etap || 'start';
-  const sig = `${tryb}|${id}|${Object.keys(st.odsloniete || {}).filter(k => k.split('/')[0] === id).sort().join()}|${st.quiz?.idx}|${st.quiz?.faza}`;
-  if (sig !== E.sigAnim) { if (E.sigAnim != null) pulsuj(main); E.sigAnim = sig; }
   $('#s-online').textContent = `${Object.keys(E.online || {}).length} online`;
   // Widok dołączania przerysowujemy tylko, gdy zmieni się lista osób (kod QR jest asynchroniczny)
   if (tryb === 'dolacz' || (tryb === 'auto' && id === 'start' && !odsloniete(st, 'start'))) {

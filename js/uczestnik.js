@@ -3,7 +3,7 @@
 import { polacz, maFirebase, POKOJ_RE, TS } from './store.js';
 import { DOMYSLNY_POKOJ, ASYSTENT_TIMEOUT_S } from './config.js';
 import { ETAPY, etap, etapLabel, START, LICZBY, KLASYFIKACJA, ZRODLA, OBCIAZENIE, FLAGI, EXCEL, NAPRAW, DANE, KOLEJNOSC, kolejnoscPoprawna, NARZEDZIA, AI_ANKIETA, QUIZ, COUPER, BLEDY, FORMULY, quizId } from './content.js';
-import { h, $, clear, toast, ikona, pl, proc, calk, store as trwaly, kartaStore, debounce, pulsuj } from './ui.js';
+import { h, $, clear, toast, ikona, pl, proc, calk, store as trwaly, kartaStore, debounce } from './ui.js';
 // W trybie demo sesja żyje w karcie (każda karta = osobny uczestnik), w trybie Firebase w przeglądarce.
 const store = maFirebase() ? trwaly : kartaStore;
 import { odsloniete, punkty, ranking, sprawdzExcel, punktyQuiz, trafieniaKolejnosci } from './wyniki.js';
@@ -230,9 +230,6 @@ function odswiez() {
   if (!S.db) return;
   if (!S.solo && S.widok && !otwarty(S.widok)) return idz('start', { cicho: true });
   S.ui?.update?.();
-  const st = stan();
-  const sig = `${S.widok}|${Object.keys(st.odsloniete || {}).filter(k => k.split('/')[0] === S.widok).sort().join()}|${st.quiz?.idx}|${st.quiz?.faza}`;
-  if (sig !== S.sigAnim) { if (S.sigAnim != null) pulsuj(main); S.sigAnim = sig; }
   renderStepper();
   const p = $('#pkt');
   if (p) p.textContent = calk(punkty(uid(), S.odp, stan()));
@@ -423,6 +420,9 @@ const STAGES = {
   obciazenie(body, stopka) {
     body.append(h('p.lead', `Trzy sondaże zadają to samo pytanie: ${OBCIAZENIE.pytanie} Ułóżcie je od najbardziej do najmniej obciążonego.`),
       h('div.grid-3', OBCIAZENIE.sondaze.map(s => h('div.card.survey', h('p.eyebrow', `Sondaż ${s.id}`), h('p.survey-n', `N = ${calk(s.n)}`), h('p', s.opis)))));
+    const skladBox = h('section.card');
+    let skladJ = null;
+    body.append(skladBox);
     const rNaj = radio('obciazenie-naj', ['A', 'B', 'C'], i => zapisz('obciazenie', { naj: 'ABC'[i] }), { legend: 'Najbardziej obciążony', klasa: 'seg' });
     const rMin = radio('obciazenie-min', ['A', 'B', 'C'], i => zapisz('obciazenie', { min: 'ABC'[i] }), { legend: 'Najmniej obciążony', klasa: 'seg' });
     const fb = h('div');
@@ -445,7 +445,6 @@ const STAGES = {
         h('h3', 'Sprawdź w symulatorze'),
         h('p', `Populacja: ${calk(SIM.N)} dorosłych. Struktura wieku i korzystanie z AI jak w arkuszu 3 w Excelu. Każde kliknięcie to nowe losowanie, a wynik trafia na ekran sali.`),
         !odbl ? h('p.muted', ikona('lock'), ' Odblokuje się po odsłonięciu odpowiedzi.') : null,
-        odbl ? h('div.sub-block', h('h4', 'Kto odpowiada w każdym sondażu?'), h('p.muted', 'Wartości oczekiwane dla mechanizmów doboru z tego zadania: struktura wieku odpowiadających i wynik na tle prawdy.'), skladSondazy()) : null,
         odbl ? h('button.btn.primary', { type: 'button', onclick: uruchom }, ikona('play'), wynik ? ' Przeprowadź jeszcze raz' : ' Przeprowadź trzy sondaże') : null,
         odbl && wynik ? h('div.sim-results',
           h('div.grid-3', ['A', 'B', 'C'].map(id => {
@@ -466,6 +465,11 @@ const STAGES = {
         rMin.sync(m.min ? 'ABC'.indexOf(m.min) : null, { zablokuj: j, dobra: j ? 2 : null });
         clear(fb);
         if (j) fb.append(feedback(m.naj === 'A' && m.min === 'C', OBCIAZENIE.klucz, OBCIAZENIE.why));
+        if (j !== skladJ) {
+          skladJ = j;
+          clear(skladBox, h('h3', 'Kto odpowiada w każdym sondażu?'),
+            h('p.muted', 'Struktura wieku osób, które odpowiadają przy każdym sposobie doboru (wartości oczekiwane w symulatorze).'), skladSondazy({ wynik: j }));
+        }
         rysujSim();
         statusStopki(stopka, !!(m.naj && m.min), j ? 'Teraz uruchom symulację i porównaj z resztą sali.' : 'Głos zapisany. Czekamy na odsłonięcie odpowiedzi.', 'Wybierz najbardziej i najmniej obciążony sondaż.');
       },
