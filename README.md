@@ -2,11 +2,12 @@
 
 Interaktywna strona do prezentacji **„Sondaże internetowe: rodzaje i reprezentatywność, przykładowe badanie”**
 (Metoda reprezentacyjna, UEP, 15.12.2026). Każdy uczestnik otwiera ją na swoim komputerze lub telefonie,
-odpowiada na zadania 1–12 ze slajdów, a wyniki całej sali pojawiają się na żywo na ekranie.
+odpowiada na zadania 1–8 ze slajdów, a wyniki całej sali pojawiają się na żywo na ekranie.
+Dwa zadania bonusowe (Excel i czyszczenie danych) są zawsze otwarte, do zrobienia w domu.
 
 | Strona | Dla kogo | Co robi |
 | --- | --- | --- |
-| `index.html` | uczestnicy | dołączenie pseudonimem, eksperyment z samoselekcją, zadania 1–12, symulator, asystent AI |
+| `index.html` | uczestnicy | dołączenie pseudonimem, zadania 1–8 i bonus, symulator, projekt ankiety, asystent AI |
 | `prowadzacy.html` | prowadzący | otwieranie etapów, odsłanianie odpowiedzi, quiz, ciekawostki, eksport wyników |
 | `ekran.html` | projektor | kod QR do dołączenia, wyniki sali, symulacje, quiz, ranking |
 | `asystent/asystent.py` | laptop prowadzącego | łączy bazę z lokalnym modelem w Ollamie |
@@ -80,30 +81,26 @@ python3 asystent/asystent.py --pokoj MR15      # zapyta o PIN prowadzącego
 
 | Slajd | Etap w panelu | Co się dzieje |
 | --- | --- | --- |
-| 2 „Dołączcie do zajęć” | Start | ekran pokazuje QR; każdy widzi krótką **dobrowolną** ankietę „Ty i internet” (krok 1 eksperymentu; zapisujemy tylko 2 z 6 pytań) |
-| po agendzie | Start | w panelu „Otwórz pytanie do wszystkich” (krok 2): odpowiada cała sala |
-| po slajdzie 4 | 1 · Zgadnij liczbę | głosowanie, odsłanianie A, B, C |
-| po slajdzie 8 | 2 · Sklasyfikuj badanie | rodzaj doboru i typ Coupera, odsłanianie A–F |
-| po slajdzie 9 | 3 · Znajdź źródło błędu | pokrycie / dobór / braki odpowiedzi / pomiar |
-| po slajdzie 11 | 4 · Kogo usunąć z danych? | sześciu respondentów: zostaw albo usuń (speeder, bot, duplikat) |
-| po slajdzie 16 | 5 · Obciążenie | głosowanie, potem symulacja: kropki całej sali na ekranie |
-| po slajdzie 19 | 6 · Czerwone flagi | klikanie fragmentów notki, mapa znalezionych flag |
-| 20–21 | 7 · Excel | pobranie pliku, zgłaszanie wyników, postęp par, asystent |
-| po slajdzie 22 | 8 · Ułóż ankietę | kolejność pięciu bloków kwestionariusza |
-| po slajdzie 23 | 9 · Napraw pytanie | poprawki z „Doktorem pytań”, najlepsze na ekranie |
-| po slajdzie 24 | 10 · Dobierz narzędzie | cztery sytuacje, wybór narzędzia ze slajdu |
-| po slajdzie 25 | 11 · AI: pomaga czy szkodzi? | pięć sposobów użycia AI w badaniu |
-| 26 | 12 · Quiz | 16 pytań na czas, ranking (bez limitu graczy) |
-| 27 | Koniec | wyniki eksperymentu: ochotnicy vs cała sala, ρ i wzór Menga na danych z sali |
+| 2 „Dołączcie do zajęć” | Start | ekran pokazuje QR i listę osób online; uczestnik widzi, jak działa strona i listę zadań |
+| 4 | 1 · Zgadnij liczbę | głosowanie, odsłanianie A, B, C |
+| 8 | 2 · Sklasyfikuj badanie | rodzaj doboru i typ Coupera, odsłanianie A–F |
+| 9 | 3 · Znajdź źródło błędu | pokrycie / dobór / braki odpowiedzi / pomiar |
+| 16 | 4 · Obciążenie | głosowanie, potem symulacja: kropki całej sali na ekranie |
+| 19 | 5 · Czerwone flagi | klikanie fragmentów notki, mapa znalezionych flag |
+| 20–22 | – | narzędzia (z krótkim pokazem Google Forms), etapy ankiety, sześć błędów w pytaniach |
+| 23 | 6 · Zaprojektuj ankietę | **główne zadanie, 20–25 min w parach**: temat i cel, dobór próby, 4 pytania na różnych skalach z „Doktorem pytań”, kolejność bloków, narzędzie; potem pokaz na ekranie, galeria i głosowanie sali |
+| 24 | 7 · AI: pomaga czy szkodzi? | pięć sposobów użycia AI w badaniu |
+| 25 | 8 · Quiz | 8 pytań na czas (4 z teorii, 4 „co jest źle w tym pytaniu?”), ranking bez limitu graczy |
+| 26 | Koniec | ranking i najważniejsze zdanie z zajęć |
+| – | B1 · Excel, B2 · Czyszczenie danych | bonus: zawsze otwarte, uczestnik sam odsłania omówienie; nie liczą się do rankingu |
 
-Zadania nie mają osobnych slajdów: w czasie zadania projektor pokazuje `ekran.html` (treść zadania + wyniki na żywo).
+**Punkty.** Zadania 1–5 i 7: punkty po odsłonięciu odpowiedzi. Zadanie 6: 300 pkt za wysłany kompletny projekt
+(temat, dobór, 4 pytania) i 200 pkt dla projektu z największą liczbą głosów w galerii. Quiz: 500–1000 pkt za dobrą odpowiedź
+(im szybciej, tym więcej).
 
-**Eksperyment a mała grupa (15–25 osób).** Cała sala to „populacja”, ochotnicy to „próba”, więc porównanie
-jest dokładne dla sali. Jedna osoba to jednak 4–7 pkt proc., więc efekt może wyjść słabiej niż w teorii.
-Tożsamość Menga (różnica = ρ × √((N − n)/n) × σ) zgadza się zawsze, a pytanie kontrolne pokazuje, że cecha
-niezwiązana z chęcią udziału nie przesuwa się.
+Większość zadań nie ma osobnych slajdów: w czasie zadania projektor pokazuje `ekran.html` (treść zadania + wyniki na żywo).
 
-Plik `Kahoot_sondaze_import.xlsx` zostaje jako plan B dla quizu.
+Plik `Kahoot_sondaze_import.xlsx` (te same 8 pytań) zostaje jako plan B dla quizu.
 
 ## 6. Lista kontrolna
 
@@ -127,8 +124,10 @@ js/content.js                             treść wszystkich zadań (jedno źró
 js/store.js                               warstwa danych: Firebase albo tryb demo
 js/sim.js                                 symulator sondaży (populacja jak w Excelu)
 js/wyniki.js, js/widoki.js                punktacja i widoki wyników
-js/wykresy.js                             wykresy i grafiki zadań (oś, mapa Coupera, lejek TSE, karty respondentów, skład prób, krzywa Menga)
+js/wykresy.js                             wykresy i grafiki zadań (oś, mapa Coupera, lejek TSE, karty respondentów, skład prób, formuły)
 js/doctor.js, js/kb.js                    „Doktor pytań” i baza wiedzy asystenta
+js/projekt-ui.js                          zadanie 6: sprawdzanie pytań na skalach, karta projektu, galeria
+js/quiz-ui.js                             quiz w stylu teleturnieju (kafelki, odliczanie, ranking, podium)
 js/uczestnik.js, prowadzacy.js, ekran.js  logika stron
 js/vendor/qrcode.js                       qrcode-generator (MIT, Kazuhiko Arase)
 asystent/asystent.py, kontekst.md         mostek do Ollamy

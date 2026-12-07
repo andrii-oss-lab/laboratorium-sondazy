@@ -49,8 +49,14 @@
               }
             }
           },
+          "glosy": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid",
+              ".validate": "newData.hasChildren(['na']) && newData.child('na').isString() && newData.child('na').val() !== $uid && root.child('pokoje').child($room).child('stan').child('galeria').child(newData.child('na').val()).exists()"
+            }
+          },
           "$zad": {
-            ".validate": "$zad.matches(/^(start|start2|liczby|couper|zrodla|dane|obciazenie|symulacje|flagi|excel|kolejnosc|napraw|narzedzia|ai)$/)",
+            ".validate": "$zad.matches(/^(liczby|couper|zrodla|dane|obciazenie|symulacje|flagi|excel|projekt|ai)$/)",
             "$uid": {
               ".write": "auth != null && auth.uid === $uid"
             }
