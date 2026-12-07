@@ -1,64 +1,35 @@
 // Treść wszystkich zadań w jednym miejscu. Kolejność, numery i odpowiedzi
-// są takie same jak na slajdach prezentacji (Zadania 1–12).
+// są takie same jak na slajdach prezentacji (Zadania 1–8 i bonus dla chętnych).
 
 export const ETAPY = [
-  { id: 'start', skrot: 'Start', krotko: 'Start', tytul: 'Na start: krótka ankieta', czesc: 'Start', czas: '2 min',
-    cel: 'Krótka rozgrzewka. Do tej ankiety wrócimy na końcu zajęć.' },
+  { id: 'start', skrot: 'Start', krotko: 'Start', tytul: 'Witaj na zajęciach', czesc: 'Start', czas: '1 min',
+    cel: 'Dołączyć do zajęć i zobaczyć, jak działa strona.' },
   { id: 'liczby', skrot: 'Zgadnij', nr: 1, krotko: '1', tytul: 'Zgadnij liczbę', czesc: 'Część 1 · Czym są sondaże internetowe', czas: '2 min',
     cel: 'Zobaczyć skalę badań przez internet i to, kogo sondaż tylko online pomija.' },
   { id: 'couper', skrot: 'Klasyfikacja', nr: 2, krotko: '2', tytul: 'Sklasyfikuj badanie', czesc: 'Część 2 · Rodzaje sondaży', czas: '3 min', forma: 'w parach',
     cel: 'Odróżnić dobór probabilistyczny od nieprobabilistycznego i nazwać typ badania według Coupera.' },
   { id: 'zrodla', skrot: 'Źródło błędu', nr: 3, krotko: '3', tytul: 'Znajdź źródło błędu', czesc: 'Część 3 · Problem reprezentatywności', czas: '3 min',
     cel: 'Rozpoznać, na którym etapie badania gubimy populację: pokrycie, dobór, braki odpowiedzi czy pomiar.' },
-  { id: 'dane', skrot: 'Czyszczenie', nr: 4, krotko: '4', tytul: 'Kogo usunąć z danych?', czesc: 'Część 3 · Problem reprezentatywności', czas: '2 min',
-    cel: 'Odróżnić odpowiedzi niskiej jakości (speeder, bot, duplikat) od zwykłego, choć szybkiego respondenta.' },
-  { id: 'obciazenie', skrot: 'Obciążenie', nr: 5, krotko: '5', tytul: 'Który sondaż jest najbardziej obciążony?', czesc: 'Część 4 · Metody poprawy', czas: '2 min + symulacja',
+  { id: 'obciazenie', skrot: 'Obciążenie', nr: 4, krotko: '4', tytul: 'Który sondaż jest najbardziej obciążony?', czesc: 'Część 4 · Metody poprawy', czas: '3 min + symulacja',
     cel: 'Sprawdzić w symulatorze, że o obciążeniu decyduje sposób doboru, a nie wielkość próby.' },
-  { id: 'flagi', skrot: 'Flagi', nr: 6, krotko: '6', tytul: 'Czerwone flagi', czesc: 'Część 5 · Analiza badania', czas: '90 s',
+  { id: 'flagi', skrot: 'Flagi', nr: 5, krotko: '5', tytul: 'Czerwone flagi', czesc: 'Część 5 · Przykładowe badanie', czas: '2 min',
     cel: 'Przeczytać doniesienie o sondażu jak metodolog: kto odpowiadał, jak zadano pytanie, czego brakuje.' },
-  { id: 'excel', skrot: 'Excel', nr: 7, krotko: '7', tytul: 'Uratuj sondaż (Excel)', czesc: 'Część 6 · Zadanie w Excelu', czas: '18 min', forma: 'w parach',
-    cel: 'Policzyć samemu: wartość dużej próby (wzór Menga), kwoty, wagi, deff i wpływ czyszczenia danych.' },
-  { id: 'kolejnosc', skrot: 'Budowa ankiety', nr: 8, krotko: '8', tytul: 'Ułóż ankietę', czesc: 'Część 7 · Ankieta do pracy dyplomowej', czas: '90 s',
-    cel: 'Poznać standardową budowę kwestionariusza do pracy dyplomowej.' },
-  { id: 'napraw', skrot: 'Napraw pytanie', nr: 9, krotko: '9', tytul: 'Napraw pytanie', czesc: 'Część 7 · Ankieta do pracy dyplomowej', czas: '3 min', forma: 'w parach',
-    cel: 'Rozpoznać i poprawić typowe błędy w pytaniach ankietowych.' },
-  { id: 'narzedzia', skrot: 'Narzędzia', nr: 10, krotko: '10', tytul: 'Dobierz narzędzie', czesc: 'Część 7 · Ankieta do pracy dyplomowej', czas: '1 min',
-    cel: 'Wybrać darmowe narzędzie, które pasuje do potrzeb konkretnego badania.' },
-  { id: 'ai', skrot: 'AI', nr: 11, krotko: '11', tytul: 'AI w ankiecie: pomaga czy szkodzi?', czesc: 'Część 7 · Ankieta do pracy dyplomowej', czas: '90 s',
+  { id: 'projekt', skrot: 'Projekt ankiety', nr: 6, krotko: '6', tytul: 'Zaprojektuj ankietę', czesc: 'Część 6 · Projekt ankiety (główne zadanie)', czas: '20–25 min', forma: 'w parach',
+    cel: 'Przejść całą drogę od celu do gotowej ankiety: dobór próby, pytania na różnych skalach, kolejność i narzędzie.' },
+  { id: 'ai', skrot: 'AI', nr: 7, krotko: '7', tytul: 'AI w ankiecie: pomaga czy szkodzi?', czesc: 'Część 7 · Extra: AI w sondażach', czas: '90 s',
     cel: 'Odróżnić rozsądne użycie AI w badaniu od takiego, które psuje dane.' },
-  { id: 'quiz', skrot: 'Quiz', nr: 12, krotko: '12', tytul: 'Quiz', czesc: 'Część 8 · Quiz i podsumowanie', czas: '8 min',
-    cel: 'Powtórzyć najważniejsze pojęcia ze wszystkich części prezentacji.' },
-  { id: 'powrot', skrot: 'Koniec', krotko: 'Koniec', tytul: 'Eksperyment: ochotnicy kontra cała sala', czesc: 'Część 8 · Podsumowanie', czas: '4 min',
-    cel: 'Zobaczyć samoselekcję na własnych danych i sprawdzić wzór Menga.' },
+  { id: 'quiz', skrot: 'Quiz', nr: 8, krotko: '8', tytul: 'Quiz', czesc: 'Część 8 · Quiz i podsumowanie', czas: '6 min',
+    cel: 'Powtórzyć najważniejsze pojęcia i wyłapać błędy w pytaniach ankietowych.' },
+  { id: 'powrot', skrot: 'Koniec', krotko: 'Koniec', tytul: 'Koniec: Twój wynik i najważniejszy wniosek', czesc: 'Część 8 · Podsumowanie', czas: '2 min',
+    cel: 'Zobaczyć ranking i zapamiętać jedno zdanie z zajęć.' },
+  // Bonus: zawsze otwarte, dla chętnych i do domu (poza czasem zajęć)
+  { id: 'excel', bonus: true, skrot: 'Excel', krotko: 'B1', tytul: 'Uratuj sondaż (Excel)', czesc: 'Bonus · dla chętnych i do domu', czas: 'ok. 18 min', forma: 'w parach',
+    cel: 'Policzyć samemu: wartość dużej próby (wzór Menga), kwoty, wagi, deff i wpływ czyszczenia danych.' },
+  { id: 'dane', bonus: true, skrot: 'Czyszczenie', krotko: 'B2', tytul: 'Kogo usunąć z danych?', czesc: 'Bonus · dla chętnych', czas: '2 min',
+    cel: 'Odróżnić odpowiedzi niskiej jakości (speeder, bot, duplikat) od zwykłego, choć szybkiego respondenta.' },
 ];
 export const etap = id => ETAPY.find(e => e.id === id);
-export const etapLabel = id => { const e = etap(id); return e ? (e.nr ? `Zadanie ${e.nr} · ${e.tytul}` : e.tytul) : ''; };
-
-/* ---------- Start: eksperyment z samoselekcją (w całości na sali) ----------
-   Krok 1: dobrowolna ankieta (można pominąć) – ochotnicy to „próba z samoselekcji”.
-   Krok 2: to samo pytanie do wszystkich – cała sala to „populacja”.
-   Pytanie kontrolne nie powinno mieć związku z chęcią wypełniania ankiet (ρ ≈ 0). */
-export const START = {
-  tytul: 'Ty i internet: krótka ankieta',
-  pytanie: 'Czy w ostatnim miesiącu wypełniłeś(-aś) co najmniej jedną ankietę internetową, o którą ktoś poprosił (np. do pracy dyplomowej)?',
-  opcjeY: ['Tak', 'Nie'],
-  kontrolne: 'W którym półroczu masz urodziny?',
-  opcjeK: ['styczeń–czerwiec', 'lipiec–grudzień'],
-  // Pytania tła: kamuflaż i realny wysiłek (6 pytań). Ich odpowiedzi NIE są zapisywane.
-  dobrowolna: [
-    { id: 'f1', t: 'Ile godzin dziennie spędzasz w internecie poza nauką i pracą?', o: ['mniej niż 2', '2–4', '4–6', 'ponad 6'] },
-    { id: 'y' },
-    { id: 'f2', t: 'Z jakiego urządzenia najczęściej korzystasz z internetu?', o: ['telefon', 'laptop', 'komputer stacjonarny', 'tablet'] },
-    { id: 'k' },
-    { id: 'f3', t: 'Jak często korzystasz z narzędzi AI przy nauce?', o: ['codziennie', 'co tydzień', 'rzadziej', 'wcale'] },
-    { id: 'f4', t: 'Z ilu serwisów społecznościowych korzystasz co tydzień?', o: ['0–1', '2–3', '4 i więcej'] },
-  ],
-  wyjasnienie: 'Ankieta na starcie była dobrowolna, więc wypełnili ją chętni. Potem pytanie o wypełnianie ankiet dostali wszyscy. Jeśli chęć udziału wiąże się z badaną cechą (ρ > 0), ochotnicy dają zawyżony wynik. Pytanie kontrolne (półrocze urodzin) nie ma związku z chęcią udziału, więc tam różnica powinna być mała. Pozostałe pytania były tylko tłem ankiety: ich odpowiedzi nie były zapisywane.',
-  malaGrupa: 'W grupie 15–25 osób jedna osoba to 4–7 pkt proc., więc wynik jest kruchy i może wyjść słabiej niż w teorii. Tożsamość Menga działa jednak dokładnie dla każdej grupy: różnica = ρ × √((N − n)/n) × σ.',
-};
-// pełne treści pytań y i k w ankiecie dobrowolnej
-START.dobrowolna[1] = { id: 'y', t: START.pytanie, o: START.opcjeY };
-START.dobrowolna[3] = { id: 'k', t: START.kontrolne, o: START.opcjeK };
+export const etapLabel = id => { const e = etap(id); return e ? (e.nr ? `Zadanie ${e.nr} · ${e.tytul}` : e.bonus ? `Bonus · ${e.tytul}` : e.tytul) : ''; };
 
 /* ---------- Zadanie 1: Zgadnij liczbę ---------- */
 export const LICZBY = {
@@ -116,7 +87,7 @@ export const ZRODLA = [
   { id: 's5', opis: 'Pytanie: „Czy zgadzasz się, że podatki są za wysokie?”', dobra: 3, klucz: 'Błąd pomiaru: pytanie sugerujące', why: 'Pytanie podsuwa odpowiedź. Lepiej skala od „zdecydowanie za niskie” do „zdecydowanie za wysokie”.' },
 ];
 
-/* ---------- Zadanie 5: Który sondaż jest najbardziej obciążony? ---------- */
+/* ---------- Zadanie 4: Który sondaż jest najbardziej obciążony? ---------- */
 export const OBCIAZENIE = {
   pytanie: '„Czy korzystasz z AI w pracy?”',
   sondaze: [
@@ -129,7 +100,7 @@ export const OBCIAZENIE = {
   why: 'A: czytelnicy portalu branżowego częściej korzystają z AI niż ogół i nikt tego nie koryguje, więc ρ jest duże. B: kwoty i wagi wyrównują strukturę, ale w panelu zostaje samoselekcja. C: losowy dobór, ryzyko zostaje tylko po stronie braków odpowiedzi, a ważenie je częściowo ogranicza.',
 };
 
-/* ---------- Zadanie 6: Czerwone flagi (fikcyjna notka, jak na slajdzie) ---------- */
+/* ---------- Zadanie 5: Czerwone flagi (fikcyjna notka, jak na slajdzie) ---------- */
 // Fragmenty notki: f = flaga (numer jak na slajdzie), n = fragment neutralny.
 export const FLAGI = {
   naglowek: [
@@ -174,7 +145,7 @@ export const FLAGI = {
   podsumowanie: 'Flaga 5: brak terminu, zleceniodawcy i informacji o ważeniu. Margines błędu i tak nie miałby sensu przy samoselekcji.',
 };
 
-/* ---------- Zadanie 7: Excel „Uratuj sondaż” ---------- */
+/* ---------- Bonus B1: Excel „Uratuj sondaż” ---------- */
 export const EXCEL = {
   plik: 'materialy/Sondaze_zadanie_studenci.xlsx',
   arkusze: [
@@ -188,7 +159,7 @@ export const EXCEL = {
   wniosek: 'Wagi wyrównały wiek, ale nie usuną samoselekcji wewnątrz grup wieku.',
 };
 
-/* ---------- Zadanie 7: formuły krok po kroku (oznaczenia i komórki jak w pliku Excel) ---------- */
+/* ---------- Bonus B1: formuły krok po kroku (oznaczenia i komórki jak w pliku Excel) ---------- */
 // t: element wzoru (_{x} = indeks dolny), op: znak działania, wynik: lewa strona wzoru.
 // Wartości i formuły Excela uczestnik widzi dopiero po omówieniu, żeby nie dostać gotowych wyników.
 export const FORMULY = [
@@ -242,14 +213,7 @@ export const FORMULY = [
   ] },
 ];
 
-/* ---------- Zadanie 9: Napraw pytanie ---------- */
-export const NAPRAW = [
-  { id: 'A', pytanie: 'Czy nie uważasz, że studia magisterskie są niepotrzebne?', odp: 'Tak / Nie', diagnoza: 'Przeczenie i sugestia', lepiej: '„Na ile zgadzasz się, że studia magisterskie pomagają na rynku pracy?” Skala 1–5 i „nie wiem”.' },
-  { id: 'B', pytanie: 'Jak oceniasz jakość i cenę jedzenia w stołówce?', odp: 'Bardzo dobrze / Dobrze / Źle', diagnoza: 'Pytanie podwójne', lepiej: 'Dwa pytania: jakość (1–5) i cena (1–5), plus „nie korzystam ze stołówki”.' },
-  { id: 'C', pytanie: 'Ile zarabiasz?', odp: '0–2000 zł / 2000–4000 zł / ponad 4000 zł', diagnoza: 'Nakładające się przedziały, brak odmowy', lepiej: '0–1999 / 2000–3999 / 4000 zł i więcej / „wolę nie odpowiadać”; pytanie na końcu ankiety.' },
-];
-
-/* ---------- Zadanie 4: Kogo usunąć z danych? ---------- */
+/* ---------- Bonus B2: Kogo usunąć z danych? ---------- */
 export const DANE = {
   kontekst: 'Ankieta ma 20 pytań. Mediana czasu wypełniania to 6 minut. Pytanie kontrolne brzmi: „Zaznacz «raczej się nie zgadzam»”.',
   // Dane do wykresów na kartach respondentów: czas w sekundach, 20 odpowiedzi na skali 1–5 (pytanie 12 to test uwagi, poprawnie = 2).
@@ -266,7 +230,35 @@ export const DANE = {
   wniosek: 'Czyścimy według reguł ustalonych przed badaniem (czas, test uwagi, duplikaty, odpowiedzi otwarte), a nie „na oko”. Te same reguły ćwiczycie w bonusie w Excelu.',
 };
 
-/* ---------- Zadanie 8: Ułóż ankietę ---------- */
+/* ---------- Zadanie 6: Zaprojektuj ankietę (główne zadanie, w parach) ---------- */
+export const PROJEKT = {
+  tematy: [
+    { id: 't1', t: 'Dojazdy na uczelnię', opis: 'jak studenci dojeżdżają i ile czasu im to zajmuje', cel: 'np. Poznać, jak studenci UEP dojeżdżają na zajęcia i co skróciłoby ich dojazd.' },
+    { id: 't2', t: 'AI na studiach', opis: 'do czego studenci używają AI w nauce i czy mu ufają', cel: 'np. Sprawdzić, jak często i do czego studenci używają narzędzi AI przy nauce.' },
+    { id: 't3', t: 'Praca w trakcie studiów', opis: 'ilu studentów pracuje i jak godzi pracę z nauką', cel: 'np. Określić, jaka część studentów pracuje i jak praca wpływa na naukę.' },
+    { id: 't4', t: 'Życie na kampusie', opis: 'stołówka, biblioteka, miejsca do nauki', cel: 'np. Ocenić, z jakich usług kampusu studenci korzystają i co trzeba poprawić.' },
+  ],
+  dobor: [
+    { id: 'losowa', t: 'Losowa próba z listy', opis: 'np. losujemy 300 adresów uczelnianych i wysyłamy zaproszenia', rada: 'Dobór probabilistyczny: znane szanse wyboru. W pracy opisz operat (czyja lista), ilu osobom wysłano zaproszenie i ile odpowiedziało (stopa odpowiedzi).' },
+    { id: 'link', t: 'Link na grupie roku lub w mediach społecznościowych', opis: 'wypełnia, kto zobaczy i zechce', rada: 'Dobór wygodny z samoselekcją. Nie pisz „próba reprezentatywna”. Opisz, kto odpowiedział, i porównaj strukturę z danymi uczelni.' },
+    { id: 'kwoty', t: 'Kwoty, np. kierunek × rok studiów', opis: 'zbieramy ankiety, aż każda komórka się zapełni', rada: 'Struktura zgadza się tylko w zmiennych kwotowych. Napisz, skąd wzięto kwoty i że wewnątrz komórek dobór jest dowolny.' },
+  ],
+  skale: [
+    { id: 'nom', t: 'Nominalna', opis: 'kategorie bez porządku, jeden wybór', przyklad: 'Czym najczęściej dojeżdżasz na uczelnię?', przykladOdp: 'tramwaj / autobus / rower / samochód / pieszo / inny', odp: true },
+    { id: 'por', t: 'Porządkowa (Likert)', opis: 'skala 1–5 i odpowiedź „nie wiem”', przyklad: 'Na ile zgadzasz się ze zdaniem: „Dojazd zajmuje mi za dużo czasu”?', przykladOdp: 'zdecydowanie się nie zgadzam / raczej się nie zgadzam / ani tak, ani nie / raczej się zgadzam / zdecydowanie się zgadzam / nie wiem', odp: true },
+    { id: 'licz', t: 'Ilościowa', opis: 'liczba albo przedziały bez luk i nakładania', przyklad: 'Ile minut zwykle trwa Twój dojazd w jedną stronę?', przykladOdp: '0–14 / 15–29 / 30–44 / 45–59 / 60 i więcej', odp: true },
+    { id: 'otw', t: 'Otwarta', opis: 'odpowiedź własnymi słowami', przyklad: 'Co najbardziej ułatwiłoby Ci dojazd na uczelnię?', przykladOdp: '', odp: false },
+  ],
+  narzedzia: ['Google Forms', 'Microsoft Forms', 'LimeSurvey', 'Interankiety'],
+  ustawienia: [
+    { id: 'login', t: 'Ankieta nie wymaga logowania' },
+    { id: 'filtr', t: 'Pytanie filtrujące przenosi do właściwej sekcji' },
+    { id: 'losuj', t: 'Losowa kolejność odpowiedzi tam, gdzie nie ma porządku' },
+    { id: 'rodo', t: 'Wstęp: cel, czas, anonimowość i informacja RODO' },
+  ],
+};
+
+/* ---------- Zadanie 6, krok 4: kolejność bloków ankiety ---------- */
 export const KOLEJNOSC = {
   bloki: [
     { id: 'wstep', t: 'Wstęp: cel badania, czas wypełniania, anonimowość, informacja RODO' },
@@ -280,19 +272,7 @@ export const KOLEJNOSC = {
 };
 export const kolejnoscPoprawna = KOLEJNOSC.bloki.map(b => b.id);
 
-/* ---------- Zadanie 10: Dobierz narzędzie (jak na slajdzie z narzędziami) ---------- */
-export const NARZEDZIA = {
-  opcje: ['Google Forms', 'Microsoft Forms', 'LimeSurvey', 'Interankiety', 'SurveyPlanet'],
-  sytuacje: [
-    { id: 's1', opis: 'Szybka ankieta do licencjatu: chcesz mieć wyniki od razu w arkuszu i nic nie płacić.', dobra: 0, why: 'Google Forms: najprostszy start i eksport do Arkuszy Google.' },
-    { id: 's2', opis: 'Masz uczelniane konto Microsoft 365, a analizę zrobisz w Excelu.', dobra: 1, why: 'Microsoft Forms: konto uczelniane i integracja z Excelem.' },
-    { id: 's3', opis: 'Pytasz o zdrowie, dane muszą zostać na serwerze uczelni i potrzebujesz rozbudowanej logiki.', dobra: 2, why: 'LimeSurvey: open source na własnym serwerze, pełna kontrola danych.' },
-    { id: 's4', opis: 'Chcesz polskiego narzędzia zgodnego z RODO, wystarczy kilkadziesiąt odpowiedzi.', dobra: 3, why: 'Interankiety: polskie i zgodne z RODO, ale za darmo tylko 50 odpowiedzi miesięcznie.' },
-  ],
-  uwaga: 'Limity planów darmowych się zmieniają: sprawdzajcie je na stronach producentów przed badaniem.',
-};
-
-/* ---------- Zadanie 11: AI w ankiecie (jak na slajdzie o AI) ---------- */
+/* ---------- Zadanie 7: AI w ankiecie (jak na slajdzie o AI) ---------- */
 export const AI_ANKIETA = {
   opcje: ['Pomaga', 'Szkodzi'],
   sytuacje: [
@@ -304,24 +284,17 @@ export const AI_ANKIETA = {
   ],
 };
 
-/* ---------- Zadanie 12: quiz (te same 16 pytań co w pliku do Kahoota) ---------- */
+/* ---------- Zadanie 8: quiz (te same pytania co w pliku do Kahoota) ----------
+   4 pytania z teorii i 4 typu „co jest źle w tym pytaniu?” (błędy ze slajdu „Najczęstsze błędy”). */
 export const QUIZ = [
-  { q: 'Co oznacza skrót CAWI?', a: ['Computer-Assisted Web Interviewing', 'Computer-Assisted Wireless Interview', 'Central Analysis of Web Inquiries', 'Computer-Aided Writing Interface'], ok: 0, czas: 20 },
-  { q: 'Jaki udział w przychodach polskiej branży badawczej miał CAWI w 2024 r.?', a: ['ok. 10%', 'ok. 30%', 'ok. 60%', 'ok. 80%'], ok: 1, czas: 20 },
   { q: 'Które badanie online jest probabilistyczne?', a: ['Link udostępniony na grupie roku', 'Panel opt-in z punktami za ankiety', 'Losowa próba z PESEL, login w liście', 'Sonda na portalu informacyjnym'], ok: 2, czas: 20 },
-  { q: 'Kto zaproponował w 2000 r. typologię sondaży internetowych?', a: ['Leslie Kish', 'Mick P. Couper', 'George Gallup', 'Jerzy Neyman'], ok: 1, czas: 20 },
   { q: 'Osoby bez internetu nie mogą trafić do próby. To błąd:', a: ['pokrycia', 'pomiaru', 'przetwarzania danych', 'losowy'], ok: 0, czas: 20 },
-  { q: 'Literary Digest (1936) zebrał ok. 2,4 mln odpowiedzi. Jaka była jego prognoza?', a: ['Błędna – wskazał przegranego', 'Trafna co do 1 pkt proc.', 'Trafna dzięki ważeniu', 'Nie opublikowano prognozy'], ok: 0, czas: 20 },
-  { q: '250 tys. odpowiedzi z Facebooka czy 1000 z panelu losowego – który sondaż był trafniejszy?', a: ['250 tys. z Facebooka', 'Oba tak samo', 'Nie da się tego ocenić', '1000 z panelu losowego'], ok: 3, czas: 20 },
-  { q: 'Ilu badanych opt-in poniżej 30 lat „miało licencję” na atomowy okręt podwodny (Pew)?', a: ['0%', '2%', '30%', '12%'], ok: 3, czas: 20 },
-  { q: 'Agent AI w badaniu Westwooda (2025) przechodził standardowe testy uwagi w:', a: ['12% prób', '50% prób', '99,8% prób', '75% prób'], ok: 2, czas: 20 },
-  { q: 'Dobór kwotowy gwarantuje:', a: ['Losowość wewnątrz komórek', 'Znane prawdopodobieństwa wyboru', 'Zgodną strukturę tylko dla zmiennych kwot', 'Brak obciążenia wyników'], ok: 2, czas: 20 },
+  { q: '250 tys. odpowiedzi z Facebooka czy 1000 z panelu losowego: który sondaż był trafniejszy?', a: ['250 tys. z Facebooka', 'Oba tak samo', 'Nie da się tego ocenić', '1000 z panelu losowego'], ok: 3, czas: 20 },
   { q: 'Grupa stanowi 40% populacji i 15% próby. Jaka jest jej waga poststratyfikacyjna?', a: ['0,375', '1,00', '2,67', '0,55'], ok: 2, czas: 30 },
-  { q: 'Co się dzieje, gdy wagi są bardzo zróżnicowane?', a: ['Maleje wariancja', 'Rośnie deff, maleje n efektywne', 'Znika obciążenie', 'Rośnie stopa odpowiedzi'], ok: 1, czas: 20 },
-  { q: 'Sondaż na Xboxie (2012): 93% mężczyzn. Co dało trafne prognozy?', a: ['Większa próba', 'Usunięcie odpowiedzi kobiet', 'MRP – model i poststratyfikacja', 'Losowanie z PESEL'], ok: 2, czas: 20 },
-  { q: 'Od której rundy Europejski Sondaż Społeczny zbiera dane tylko przez web i papier?', a: ['Runda 13 (2027/28)', 'Runda 10', 'Runda 11', 'Runda 12'], ok: 0, czas: 20 },
-  { q: 'Respondent odpowiedział na 40 pytań w 45 sekund. Jak go nazywamy?', a: ['Speeder', 'Straightliner', 'Nonrespondent', 'Respondent kwotowy'], ok: 0, czas: 20 },
-  { q: '„Czy studia są ciekawe i przydatne?” – jaki to błąd?', a: ['Pytanie sugerujące', 'Brak opcji „nie wiem”', 'Pytanie podwójne', 'Zbyt długa skala'], ok: 2, czas: 20 },
+  { q: 'Co jest źle w pytaniu: „Czy nie uważasz, że studia magisterskie są niepotrzebne?”', a: ['Jest sugerujące i ma przeczenie', 'Pyta o dwie rzeczy naraz', 'Ma nakładające się przedziały', 'Nic, jest poprawne'], ok: 0, czas: 30 },
+  { q: 'Co jest źle w pytaniu: „Jak oceniasz jakość i cenę jedzenia w stołówce?”', a: ['Brak odpowiedzi „nie wiem”', 'Pyta o dwie rzeczy naraz', 'Jest sugerujące', 'Nic, jest poprawne'], ok: 1, czas: 30 },
+  { q: '„Ile zarabiasz? 0–2000 zł / 2000–4000 zł / ponad 4000 zł”. Co jest źle?', a: ['Przedziały się nakładają i brak „wolę nie odpowiadać”', 'Pytanie jest podwójne', 'Jest za dużo kategorii', 'Nic, jest poprawne'], ok: 0, czas: 30 },
+  { q: '„Jak oceniasz akademik? Doskonale / Bardzo dobrze / Dobrze / Słabo”. Co jest źle?', a: ['Pytanie jest sugerujące', 'Przedziały się nakładają', 'Skala jest niezrównoważona i brak „nie dotyczy”', 'Pytanie jest podwójne'], ok: 2, czas: 30 },
 ];
 export const quizId = i => 'q' + i;
 
@@ -339,4 +312,4 @@ export const CIEKAWOSTKI = [
 ];
 
 /* ---------- Punktacja ---------- */
-export const PKT = { zadanie: 100, quizMax: 1000, quizMin: 500 };
+export const PKT = { zadanie: 100, quizMax: 1000, quizMin: 500, projekt: 300, galeria: 200 };

@@ -1,13 +1,15 @@
-// Strona uczestnika: dołączenie, eksperyment, zadania 1–12 zgodne ze slajdami i asystent AI.
+// Strona uczestnika: dołączenie, zadania 1–8 i bonus zgodne ze slajdami i asystent AI.
 
 import { polacz, maFirebase, POKOJ_RE, TS } from './store.js';
 import { DOMYSLNY_POKOJ, ASYSTENT_TIMEOUT_S } from './config.js';
-import { ETAPY, etap, etapLabel, START, LICZBY, KLASYFIKACJA, ZRODLA, OBCIAZENIE, FLAGI, EXCEL, NAPRAW, DANE, KOLEJNOSC, kolejnoscPoprawna, NARZEDZIA, AI_ANKIETA, QUIZ, COUPER, BLEDY, FORMULY, quizId } from './content.js';
+import { ETAPY, etap, etapLabel, LICZBY, KLASYFIKACJA, ZRODLA, OBCIAZENIE, FLAGI, EXCEL, DANE, KOLEJNOSC, kolejnoscPoprawna, AI_ANKIETA, QUIZ, COUPER, BLEDY, FORMULY, PROJEKT, quizId } from './content.js';
 import { h, $, clear, toast, ikona, pl, proc, calk, store as trwaly, kartaStore, debounce } from './ui.js';
 // W trybie demo sesja żyje w karcie (każda karta = osobny uczestnik), w trybie Firebase w przeglądarce.
 const store = maFirebase() ? trwaly : kartaStore;
 import { odsloniete, punkty, ranking, sprawdzExcel, punktyQuiz, trafieniaKolejnosci } from './wyniki.js';
-import { porownanie, wykresSymulacji } from './widoki.js';
+import { wykresSymulacji } from './widoki.js';
+import { kafelek, pierscien, baner, listaRankingu, podium } from './quiz-ui.js';
+import { diagnozaPytania, kompletnosc, kartaProjektu, tekstBloku } from './projekt-ui.js';
 import { ikonaEtapu, skalaLiczby, mapaCoupera, lejekTSE, kartaRespondenta, skladSondazy, pasekSkladu, skalaWyniku, legendaWieku, formulyKrokPoKroku } from './wykresy.js';
 import { diagnoza, liczbaOstrzezen } from './doctor.js';
 import { odpowiedzBazy } from './kb.js';
@@ -28,8 +30,9 @@ const moje = zad => S.odp?.[zad]?.[uid()];
 const zapisz = (zad, patch) => S.db.update(`odpowiedzi/${zad}/${uid()}`, patch);
 const ustaw = (zad, v) => S.db.set(`odpowiedzi/${zad}/${uid()}`, v);
 const stan = () => (S.solo ? stanSolo() : S.stanLive || {});
-const jawne = (zad, item) => odsloniete(stan(), zad, item);
-const otwarty = id => S.solo || id === 'start' || !!stan().otwarte?.[id] || stan().etap === id;
+// zadania bonusowe uczestnik odsłania sam (przycisk „Sprawdź” / „Pokaż omówienie”)
+const jawne = (zad, item) => odsloniete(stan(), zad, item) || (!!etap(zad)?.bonus && !!moje(zad)?.pokaz);
+const otwarty = id => S.solo || id === 'start' || !!etap(id)?.bonus || !!stan().otwarte?.[id] || stan().etap === id;
 
 function stanSolo() {
   const m = z => S.odp?.[z]?.[uid()] || {};
@@ -37,17 +40,13 @@ function stanSolo() {
   return {
     otwarte: Object.fromEntries(ETAPY.map(e => [e.id, true])),
     odsloniete: {
-      start: false,
       liczby: per(LICZBY.pytania, 'liczby', v => v != null),
       couper: per(KLASYFIKACJA, 'couper', v => v?.p != null && v?.t != null),
       zrodla: per(ZRODLA, 'zrodla', v => v != null),
       obciazenie: !!(m('obciazenie').naj && m('obciazenie').min),
       flagi: !!m('flagi').sprawdzone,
       excel: !!m('excel').pokaz,
-      napraw: !!m('napraw').t,
       dane: DANE.profile.every(x => m('dane')[x.id] != null),
-      kolejnosc: !!m('kolejnosc').sprawdzone,
-      narzedzia: NARZEDZIA.sytuacje.every(x => m('narzedzia')[x.id] != null),
       ai: AI_ANKIETA.sytuacje.every(x => m('ai')[x.id] != null),
     },
     quiz: S.quizSolo?.quiz, quizStarty: S.quizSolo?.starty,
@@ -141,9 +140,11 @@ function zbudujSzkielet() {
     h('button.btn.small.ghost', { type: 'button', onclick: wyloguj }, S.solo ? 'Zakończ' : 'Zmień'));
   const nav = $('#stepper');
   nav.hidden = false;
-  clear(nav, h('ol', ETAPY.map(e => h('li', h('button.step', {
-    type: 'button', dataset: { id: e.id }, title: etapLabel(e.id), onclick: () => idz(e.id),
-  }, e.nr ? h('span.step-num', e.krotko) : null, h('span.step-name', e.skrot))))),
+  clear(nav, h('ol', ETAPY.flatMap((e, i) => [
+    e.bonus && !ETAPY[i - 1]?.bonus ? h('li.step-sep', { 'aria-hidden': 'true' }, 'Bonus') : null,
+    h('li', h(`button.step${e.bonus ? '.bonus' : ''}`, {
+      type: 'button', dataset: { id: e.id }, title: etapLabel(e.id), onclick: () => idz(e.id),
+    }, e.nr || e.bonus ? h('span.step-num', e.krotko) : null, h('span.step-name', e.skrot)))])),
   !S.solo ? h('label.follow', h('input', { type: 'checkbox', checked: S.podazaj, onchange: e => { S.podazaj = e.target.checked; if (S.podazaj && stan().etap) idz(stan().etap); } }), ' Podążaj za prowadzącym') : null);
   zbudujBok();
 }
@@ -167,13 +168,21 @@ function renderStepper() {
     b.classList.toggle('done', czyZrobione(id));
     if (S.widok === id) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
     b.setAttribute('aria-label', `${etapLabel(id)}${!otw ? ' (jeszcze zamknięte)' : ''}${!S.solo && st.etap === id ? ' (teraz na zajęciach)' : ''}`);
+    b.title = !otw ? `${etapLabel(id)}: otworzy się, gdy prowadzący dojdą do tego zadania` : etapLabel(id);
+  }
+  // bieżący krok zawsze widoczny w pasku (na telefonie pasek się przewija)
+  const nav = $('#stepper'), cur = nav?.querySelector('.step[aria-current]');
+  if (nav && cur && nav.scrollWidth > nav.clientWidth) {
+    const cel = cur.offsetLeft - nav.clientWidth / 2 + cur.offsetWidth / 2;
+    if (Math.abs(nav.scrollLeft - cel) > cur.offsetWidth) nav.scrollTo({ left: Math.max(0, cel), behavior: 'smooth' });
   }
 }
 function czyZrobione(id) {
   const m = moje(id);
   if (id === 'quiz') return !!S.odp?.quiz && Object.values(S.odp.quiz).some(q => q?.[uid()]);
   if (id === 'powrot') return false;
-  if (id === 'start') return moje('start2')?.y != null;
+  if (id === 'start') return true;
+  if (id === 'projekt') return !!m?.wyslano;
   return m != null && (typeof m !== 'object' || Object.keys(m).length > 0);
 }
 
@@ -185,7 +194,7 @@ function podazajZa(stary) {
   if (pierwszy) { if (S.podazaj && nowy !== S.widok) idz(nowy, { cicho: true }); return; }
   if (S.podazaj && nowy !== S.widok) {
     idz(nowy, { cicho: true });
-    toast(`Prowadzący otworzył: ${etapLabel(nowy)}`, 'live');
+    toast(`Prowadzący otworzył: ${etapLabel(nowy)}`, 'live', 3000, 'etap');
   } else if (nowy !== S.widok) toast(`Na zajęciach teraz: ${etapLabel(nowy)}`, 'live');
 }
 
@@ -205,7 +214,7 @@ function idz(id, { cicho = false } = {}) {
   S.widok = id;
   store.set(S.solo ? 'lab-widok-solo' : 'lab-widok', id);
   const e = etap(id);
-  const tytul = h('h2#tytul', { tabindex: -1 }, e.nr ? `Zadanie ${e.nr} · ${e.tytul}` : e.tytul);
+  const tytul = h('h2#tytul', { tabindex: -1 }, etapLabel(id));
   const body = h('div.stage-body');
   const stopka = h('p.stage-foot', { 'aria-live': 'polite' });
   clear(main, h('article.stage', { 'aria-labelledby': 'tytul' },
@@ -268,57 +277,21 @@ const statusStopki = (el, ok, tekstOk, tekstCzeka) => {
 /* ───────────── etapy ───────────── */
 const STAGES = {
   start(body, stopka) {
-    // Krok 1: dobrowolna ankieta (można pominąć). Krok 2: dwa pytania do wszystkich.
-    const krok1 = h('section.card');
-    const krok2 = h('section.card', { hidden: true });
-    const wynik = h('div');
-    body.append(h('p.lead', 'Zanim zaczniemy: krótka ankieta. Jest dobrowolna i nie ma za nią punktów.'), krok1, krok2, wynik);
-    let formularz = false;
-    const wybory = {};
-    const pokazFormularz = () => {
-      const pola = START.dobrowolna.map(q => {
-        const r = radio(`dobr-${q.id}`, q.o, i => { wybory[q.id] = i; }, { legend: q.t, klasa: 'seg' });
-        return h('div', h('p.strong', { 'aria-hidden': 'true' }, q.t), r);
-      });
-      const blad = h('p.form-error', { role: 'alert', hidden: true });
-      clear(krok1, h('h3', `${START.tytul} (dobrowolna)`), h('p.muted', '6 pytań, ok. 2 minut.'),
-        h('form.survey-pick', { onsubmit: e => {
-          e.preventDefault();
-          const brak = START.dobrowolna.filter(q => wybory[q.id] == null);
-          if (brak.length) { blad.textContent = `Brakuje odpowiedzi: ${brak.length}.`; blad.hidden = false; return; }
-          // zapisujemy tylko to, co analizujemy (minimalizacja danych); pytania tła służą jako kamuflaż
-          ustaw('start', { udzial: true, y: wybory.y, k: wybory.k, t: TS }).then(ok => ok && toast('Dziękujemy za wypełnienie ankiety!', 'ok'));
-        } }, pola, blad, h('div.actions', h('button.btn.primary', { type: 'submit' }, 'Wyślij ankietę'), h('button.btn.ghost', { type: 'button', onclick: () => { formularz = false; ustaw('start', { udzial: false, t: TS }); } }, 'Jednak pomijam'))));
-    };
-    const renderKrok1 = m => {
-      if (formularz && !m?.udzial) return;
-      if (m?.udzial === true) return clear(krok1, h('h3', `${START.tytul} (dobrowolna)`), feedback(true, 'Dziękujemy, ankieta wysłana.', null));
-      if (m?.udzial === false) return clear(krok1, h('h3', `${START.tytul} (dobrowolna)`), h('p', 'W porządku, ankietę pominięto.'),
-        jawne('start') ? null : h('button.btn.small.ghost', { type: 'button', onclick: () => { formularz = true; pokazFormularz(); } }, 'Jednak wypełnię'));
-      clear(krok1, h('h3', `${START.tytul} (dobrowolna)`),
-        h('p', '6 krótkich pytań o to, jak korzystasz z internetu, ok. 1–2 minut. Możesz ją pominąć.'),
-        h('div.actions', h('button.btn.primary', { type: 'button', onclick: () => { formularz = true; pokazFormularz(); } }, 'Wypełnię'),
-          h('button.btn.ghost', { type: 'button', onclick: () => ustaw('start', { udzial: false, t: TS }) }, 'Nie, dziękuję')));
-    };
-    const rY = radio('k2-y', START.opcjeY, i => zapisz('start2', { y: i }), { legend: START.pytanie, klasa: 'seg' });
-    const rK = radio('k2-k', START.opcjeK, i => zapisz('start2', { k: i }), { legend: START.kontrolne, klasa: 'seg' });
-    krok2.append(h('p.eyebrow', 'Pytanie do wszystkich'), h('h3', 'Dwa pytania, 10 sekund. Odpowiadają wszyscy na sali.'),
-      h('div.stack', h('div', h('p.strong', START.pytanie), rY), h('div', h('p.strong', START.kontrolne), rK)));
+    const zadania = ETAPY.filter(e => e.nr);
+    const bonusy = ETAPY.filter(e => e.bonus);
+    body.append(
+      h('p.lead', `Cześć${S.nick ? `, ${S.nick}` : ''}! Wszystkie zadania z prezentacji robisz na tej stronie.`),
+      h('section.card', h('h3', 'Jak to działa'),
+        h('ul.plain-list',
+          h('li', 'Gdy na slajdzie pojawi się „Zadanie N na stronie”, strona sama przełączy się na to zadanie (jeśli jest włączone „Podążaj za prowadzącym”).'),
+          h('li', 'Odpowiedzi odsłaniają prowadzący. Za dobre odpowiedzi i za projekt ankiety dostajesz punkty, a na końcu jest ranking.'),
+          h('li', 'W panelu „Asystent AI” możesz zapytać o pojęcia z prezentacji.'))),
+      h('section.card', h('h3', 'Zadania na dziś'),
+        h('ol.start-list', zadania.map(e => h('li', h('b', e.tytul), h('span.muted', ` · ${e.czas}${e.forma ? ` · ${e.forma}` : ''}`)))),
+        h('p.muted.start-bonus', `Bonus dla chętnych, zawsze otwarty: ${bonusy.map(e => `„${e.tytul}”`).join(' i ')}`)));
     return {
       update() {
-        const m = moje('start');
-        const m2 = moje('start2') || {};
-        const j = jawne('start');
-        renderKrok1(m);
-        const otwarty2 = S.solo ? m?.udzial != null : !!stan().krok2;
-        krok2.hidden = !otwarty2;
-        rY.sync(m2.y ?? null, { zablokuj: j }); rK.sync(m2.k ?? null, { zablokuj: j });
-        clear(wynik);
-        if (j && !S.solo) wynik.append(h('div.card', porownanie(ctx())));
-        else if (S.solo && m2.y != null && m2.k != null) wynik.append(feedback(null, 'Na czym polega ten eksperyment?', START.wyjasnienie));
-        const gotowe = m2.y != null && m2.k != null;
-        statusStopki(stopka, gotowe, S.solo ? 'Gotowe.' : 'Dziękujemy! Wyniki całej sali pokażemy na końcu zajęć.',
-          otwarty2 ? 'Odpowiedz na dwa pytania do wszystkich.' : m?.udzial != null ? 'Za chwilę prowadzący zadadzą jeszcze jedno pytanie do wszystkich.' : 'Zdecyduj, czy chcesz wypełnić krótką ankietę.');
+        statusStopki(stopka, true, S.solo ? 'Wybierz zadanie z paska u góry.' : 'Czekamy na start. Zadanie 1 otworzy się samo.', '');
       },
     };
   },
@@ -557,7 +530,7 @@ const STAGES = {
           h('button.btn.small.ghost', { type: 'button', onclick: () => zapytajAsystenta(`Utknąłem w zadaniu z Excela (${g}: ${temat}). Jak to policzyć krok po kroku?`) }, ikona('chat'), ' Podpowiedź')),
         h('div.sheet-grid', pozycje)));
     }
-    const pokaz = S.solo ? h('button.btn.ghost', { type: 'button', onclick: () => zapisz('excel', { pokaz: true }) }, 'Pokaż omówienie') : null;
+    const pokaz = h('button.btn.ghost', { type: 'button', onclick: () => zapisz('excel', { pokaz: true }) }, 'Pokaż omówienie');
     const kalk = h('div');
     const fx = formulyKrokPoKroku(FORMULY);
     let fxJawne = null;
@@ -584,41 +557,6 @@ const STAGES = {
     };
   },
 
-  napraw(body, stopka) {
-    body.append(h('p.lead', 'Popraw trzy pytania. Doktor pytań podpowiada na bieżąco, a prowadzący mogą pokazać Wasze poprawki na ekranie.'));
-    const karty = NAPRAW.map(q => {
-      const fq = h('textarea', { rows: 2, maxLength: 300, 'aria-label': `Twoja wersja pytania ${q.id}` });
-      const fa = h('input', { maxLength: 200, placeholder: 'Odpowiedzi oddziel ukośnikiem /', 'aria-label': `Odpowiedzi do pytania ${q.id}` });
-      const diag = h('ul.diag', { 'aria-live': 'polite' });
-      const odsw = () => clear(diag, diagnoza(fq.value, fa.value).map(d => h(`li.${d.typ}`, h('b', d.tytul), ' ', d.opis)));
-      fq.addEventListener('input', odsw); fa.addEventListener('input', odsw);
-      const fb = h('div');
-      body.append(h('section.card.question.fix',
-        h('div.fix-before', h('p.eyebrow', `Pytanie ${q.id} · przed`), h('p.bad', `„${q.pytanie}”`), h('p.muted', q.odp)),
-        h('div.fix-after', h('p.eyebrow', 'Po poprawce'), fq, fa, diag), fb));
-      return { q, fq, fa, diag, fb, odsw };
-    });
-    const wyslij = h('button.btn.primary', { type: 'button', onclick: () => {
-      const v = { t: TS };
-      for (const k of karty) v[k.q.id] = { q: k.fq.value.trim().slice(0, 300), a: k.fa.value.trim().slice(0, 200) };
-      if (!karty.some(k => k.fq.value.trim())) return toast('Wpisz poprawioną wersję co najmniej jednego pytania.', 'info');
-      ustaw('napraw', v).then(ok => ok && toast('Poprawki wysłane.', 'ok'));
-    } }, ikona('send'), ' Wyślij poprawki');
-    body.append(h('div.actions', wyslij), h('details.card.doctor', h('summary', 'Doktor pytań do Twojej własnej ankiety (np. do pracy dyplomowej)'), doktor()));
-    let zaladowane = false;
-    return {
-      update() {
-        const m = moje('napraw');
-        const j = jawne('napraw');
-        if (m && !zaladowane) { for (const k of karty) { k.fq.value = m[k.q.id]?.q || ''; k.fa.value = m[k.q.id]?.a || ''; k.odsw(); } zaladowane = true; }
-        if (!zaladowane) { karty.forEach(k => k.odsw()); zaladowane = true; }
-        for (const k of karty) { clear(k.fb); if (j) k.fb.append(feedback(null, k.q.diagnoza, k.q.lepiej)); }
-        wyslij.textContent = ''; wyslij.append(ikona('send'), m ? ' Wyślij ponownie' : ' Wyślij poprawki');
-        statusStopki(stopka, !!m, 'Poprawki wysłane.', 'Poprawki nie zostały jeszcze wysłane.');
-      },
-    };
-  },
-
   dane(body, stopka) {
     body.append(h('p.lead', 'Sprawdzasz dane z ankiety internetowej. Przy każdej osobie zdecyduj: zostawić odpowiedzi czy usunąć je z analizy.'),
       h('p.notice', ikona('bulb'), ' ', DANE.kontekst));
@@ -629,7 +567,8 @@ const STAGES = {
       return { x, r, fb };
     });
     const wniosek = h('div');
-    body.append(wniosek);
+    const sprawdzDane = h('button.btn.primary', { type: 'button', onclick: () => zapisz('dane', { pokaz: true }) }, 'Sprawdź');
+    body.append(h('div.actions', sprawdzDane), wniosek);
     return {
       update() {
         const m = moje('dane') || {};
@@ -641,80 +580,161 @@ const STAGES = {
           if (j) fb.append(feedback(m[x.id] === dobra, x.usun ? 'Usuń' : 'Zostaw', x.why));
         }
         clear(wniosek, j ? feedback(null, 'Wniosek', DANE.wniosek) : null);
-        const n = Object.keys(m).length;
+        sprawdzDane.hidden = j;
+        const n = DANE.profile.filter(x => m[x.id] != null).length;
         statusStopki(stopka, n === DANE.profile.length, j ? 'Porównaj swoje decyzje z kluczem.' : 'Decyzje zapisane. Czekamy na omówienie.', `Zdecydowano: ${n} z ${DANE.profile.length}.`);
       },
     };
   },
 
-  kolejnosc(body, stopka) {
-    body.append(h('p.lead', 'Ułóż bloki ankiety do pracy dyplomowej we właściwej kolejności. Użyj strzałek, aby przesuwać bloki w górę i w dół.'));
+  projekt(body, stopka) {
+    const P = PROJEKT;
+    const m0 = () => moje('projekt') || {};
+    const zapiszP = patch => zapisz('projekt', patch);
+    const deb = {};
+    const zapiszTekst = (k, v) => { (deb[k] = deb[k] || debounce(val => zapiszP({ [k]: val }), 500))(v); };
+    const krok = (n, tytul, ...kids) => h('section.card.proj-step', h('h3', h('span.tag', String(n)), ' ', tytul), kids);
+    body.append(h('p.lead', 'W parach zaprojektujcie krótką ankietę: pięć kroków, ok. 20 minut. Wszystko zapisuje się samo, a na końcu kliknijcie „Wyślij projekt”. Prowadzący pokażą wybrane projekty na ekranie, a sala zagłosuje na najlepszy.'));
+
+    // Krok 1: temat i cel
+    const cel = h('textarea#proj-cel', { rows: 2, maxLength: 200, placeholder: 'Cel badania: co chcecie sprawdzić?', oninput: e => zapiszTekst('cel', e.target.value) });
+    const pop = h('input#proj-pop', { maxLength: 120, placeholder: 'np. studenci studiów stacjonarnych UEP', oninput: e => zapiszTekst('pop', e.target.value) });
+    const rTemat = radio('proj-temat', P.tematy.map(t => [h('b', t.t), h('small', t.opis)]), i => { zapiszP({ temat: i }); cel.placeholder = P.tematy[i].cel; }, { legend: 'Temat badania', klasa: 'cards' });
+    body.append(krok(1, 'Temat i cel', rTemat,
+      h('div.field', h('label', { for: 'proj-cel' }, 'Cel badania (jedno zdanie)'), cel),
+      h('div.field', h('label', { for: 'proj-pop' }, 'Populacja: kogo chcecie opisać?'), pop)));
+
+    // Krok 2: dobór próby
+    const rada = h('div');
+    const opis = h('textarea#proj-opis', { rows: 2, maxLength: 300, placeholder: 'np. Opiszemy, kto odpowiedział, i porównamy strukturę z danymi dziekanatu.', oninput: e => zapiszTekst('opis', e.target.value) });
+    const rDobor = radio('proj-dobor', P.dobor.map(d => [h('b', d.t), h('small', d.opis)]), i => zapiszP({ dobor: P.dobor[i].id }), { legend: 'Sposób doboru próby', klasa: 'cards' });
+    body.append(krok(2, 'Dobór próby', rDobor, rada, h('div.field', h('label', { for: 'proj-opis' }, 'Jak opiszecie próbę i jej ograniczenia w pracy?'), opis)));
+
+    // Krok 3: cztery pytania na różnych skalach, z doktorem pytań
+    const pytania = P.skale.map(sk => {
+      const q = h('textarea', { rows: 2, maxLength: 200, 'aria-label': `Pytanie na skali: ${sk.t}`, placeholder: `np. ${sk.przyklad}` });
+      const a = sk.odp ? h('input', { maxLength: 300, 'aria-label': `Odpowiedzi na skali: ${sk.t}`, placeholder: `np. ${sk.przykladOdp}` }) : null;
+      const diag = h('ul.diag', { 'aria-live': 'polite' });
+      const odsw = () => clear(diag, diagnozaPytania(sk.id, q.value, a?.value).map(d => h(`li.${d.typ}`, h('b', d.tytul), ' ', d.opis)));
+      q.addEventListener('input', () => { odsw(); zapiszTekst(`pyt/${sk.id}/q`, q.value); });
+      a?.addEventListener('input', () => { odsw(); zapiszTekst(`pyt/${sk.id}/a`, a.value); });
+      return { sk, q, a, odsw, el: h('div.proj-q', h('p.eyebrow', sk.t), h('p.small.muted', sk.opis), q, a, h('p.hint', a ? 'Odpowiedzi oddziel ukośnikiem /' : 'Pytanie otwarte: bez listy odpowiedzi.'), diag) };
+    });
+    body.append(krok(3, 'Cztery pytania na różnych skalach',
+      h('p.muted', 'Doktor pytań sprawdza każde pytanie na bieżąco: sugestia, pytanie podwójne, brak „nie wiem”, nakładające się przedziały, niezrównoważona skala.'),
+      h('div.proj-qs', pytania.map(x => x.el))));
+
+    // Krok 4: kolejność bloków
     const lista = h('ol.order-list', { 'aria-label': 'Kolejność bloków ankiety' });
-    const fb = h('div');
-    const sprawdz = S.solo ? h('button.btn.primary', { type: 'button', onclick: () => zapisz('kolejnosc', { sprawdzone: true }) }, 'Sprawdź') : null;
-    body.append(h('div.card', lista), h('div.actions', sprawdz), fb);
-    const tekst = id => KOLEJNOSC.bloki.find(b => b.id === id)?.t || id;
+    const fbKolej = h('div');
     let kolej = null;
-    const zapiszKolej = () => zapisz('kolejnosc', { o: kolej.join(',') });
+    const zapiszKolej = (spr = null) => zapiszP({ kolej: kolej.join(','), kolejSpr: spr });
     const przesun = (i, d) => {
       const j2 = i + d;
       if (j2 < 0 || j2 >= kolej.length) return;
       [kolej[i], kolej[j2]] = [kolej[j2], kolej[i]];
-      zapiszKolej();
-      rysuj();
+      zapiszKolej(); rysujKolej(false);
       lista.querySelectorAll('li')[j2]?.querySelector(d < 0 ? '.up' : '.down')?.focus();
     };
-    const rysuj = () => {
-      const j = jawne('kolejnosc');
-      clear(lista, kolej.map((id, i) => h(`li.order-item${j ? (kolejnoscPoprawna[i] === id ? '.ok' : '.bad') : ''}`,
-        h('span.order-num', String(i + 1)), h('span.order-text', tekst(id)),
-        j ? h('span.order-mark', kolejnoscPoprawna[i] === id ? ikona('check') : ikona('x'))
-          : h('span.order-btns',
-            h('button.btn.small.ghost.up', { type: 'button', disabled: i === 0, 'aria-label': `Przesuń w górę: ${tekst(id)}`, onclick: () => przesun(i, -1) }, '↑'),
-            h('button.btn.small.ghost.down', { type: 'button', disabled: i === kolej.length - 1, 'aria-label': `Przesuń w dół: ${tekst(id)}`, onclick: () => przesun(i, 1) }, '↓')))));
+    const rysujKolej = spr => {
+      clear(lista, kolej.map((id, i) => h(`li.order-item${spr ? (kolejnoscPoprawna[i] === id ? '.ok' : '.bad') : ''}`,
+        h('span.order-num', String(i + 1)), h('span.order-text', tekstBloku(id)),
+        h('span.order-btns',
+          h('button.btn.small.ghost.up', { type: 'button', disabled: i === 0, 'aria-label': `Przesuń w górę: ${tekstBloku(id)}`, onclick: () => przesun(i, -1) }, '↑'),
+          h('button.btn.small.ghost.down', { type: 'button', disabled: i === kolej.length - 1, 'aria-label': `Przesuń w dół: ${tekstBloku(id)}`, onclick: () => przesun(i, 1) }, '↓')))));
+      const t = kolejnoscPoprawna.filter((id, i) => kolej[i] === id).length;
+      clear(fbKolej, spr ? feedback(t === kolejnoscPoprawna.length, `Na właściwym miejscu: ${t} z ${kolejnoscPoprawna.length}`, t === kolejnoscPoprawna.length ? KOLEJNOSC.why : 'Popraw kolejność strzałkami i sprawdź jeszcze raz.') : null);
     };
-    return {
-      update() {
-        const m = moje('kolejnosc') || {};
-        const j = jawne('kolejnosc');
-        if (!kolej || j) kolej = typeof m.o === 'string' ? m.o.split(',') : [...KOLEJNOSC.poczatek];
-        rysuj();
-        if (sprawdz) sprawdz.hidden = j;
-        clear(fb);
-        if (j) {
-          const t = trafieniaKolejnosci(kolej.join(','));
-          fb.append(feedback(t === kolejnoscPoprawna.length, `Na właściwym miejscu: ${t} z ${kolejnoscPoprawna.length}`, KOLEJNOSC.why),
-            h('div.card', h('h3', 'Poprawna kolejność'), h('ol', kolejnoscPoprawna.map(id => h('li', tekst(id))))));
-        }
-        statusStopki(stopka, !!m.o, 'Kolejność zapisana.', 'Przesuń bloki strzałkami. Każda zmiana zapisuje się sama.');
-      },
-    };
-  },
+    body.append(krok(4, 'Kolejność bloków w ankiecie', h('p.muted', 'Przesuń bloki strzałkami, a potem sprawdź.'), lista,
+      h('div.actions', h('button.btn.ghost', { type: 'button', onclick: () => zapiszKolej(true) }, 'Sprawdź kolejność')), fbKolej));
 
-  narzedzia(body, stopka) {
-    body.append(h('p.lead', 'Do każdej sytuacji dobierz darmowe narzędzie ze slajdu.'));
-    const wiersze = NARZEDZIA.sytuacje.map((x, k) => {
-      const sel = h('select', { 'aria-label': `Sytuacja ${k + 1}: narzędzie`, onchange: e => zapisz('narzedzia', { [x.id]: e.target.value === '' ? null : Number(e.target.value) }) },
-        h('option', { value: '' }, 'Wybierz narzędzie…'), NARZEDZIA.opcje.map((o, i) => h('option', { value: i }, o)));
-      const fb = h('div');
-      body.append(h('section.card.question', h('h3', h('span.tag', String(k + 1)), ' ', x.opis), sel, fb));
-      return { x, sel, fb };
+    // Krok 5: narzędzie, ustawienia z pokazu i link
+    const sel = h('select#proj-narz', { onchange: e => zapiszP({ narz: e.target.value === '' ? null : Number(e.target.value) }) },
+      h('option', { value: '' }, 'Wybierz narzędzie…'), P.narzedzia.map((n, i) => h('option', { value: i }, n)));
+    const ust = P.ustawienia.map(u => {
+      const inp = h('input', { type: 'checkbox', onchange: e => zapiszP({ [`ust/${u.id}`]: e.target.checked || null }) });
+      return { u, inp, l: h('label.check', inp, ' ', u.t) };
     });
-    body.append(h('p.note', NARZEDZIA.uwaga));
+    const link = h('input#proj-link', { type: 'url', maxLength: 200, placeholder: 'https://forms.gle/…', oninput: e => zapiszTekst('link', e.target.value.trim()) });
+    body.append(krok(5, 'Narzędzie i link',
+      h('div.field', h('label', { for: 'proj-narz' }, 'W czym przeklikacie ankietę?'), sel),
+      h('fieldset.choices-wrap', h('legend', 'Ustawienia z pokazu'), h('div.checks', ust.map(x => x.l))),
+      h('div.field', h('label', { for: 'proj-link' }, 'Link do ankiety (jeśli zdążycie)'), link)));
+
+    // Wysyłka: zbieramy wartości prosto z formularza, żeby nie zgubić ostatnich znaków
+    const blad = h('p.form-error', { role: 'alert', hidden: true });
+    const stanWysylki = h('div');
+    const wyslij = h('button.btn.primary', { type: 'button', onclick: () => {
+      const v = m0();
+      const patch = { cel: cel.value.trim(), pop: pop.value.trim(), opis: opis.value.trim(), link: link.value.trim() };
+      for (const x of pytania) { patch[`pyt/${x.sk.id}/q`] = x.q.value.trim(); if (x.a) patch[`pyt/${x.sk.id}/a`] = x.a.value.trim(); }
+      const braki = [];
+      if (v.temat == null) braki.push('temat');
+      if (!v.dobor) braki.push('dobór próby');
+      const pytan = pytania.filter(x => x.q.value.trim()).length;
+      if (pytan < 4) braki.push(`pytania (${pytan} z 4)`);
+      if (braki.length) { blad.textContent = `Uzupełnijcie: ${braki.join(', ')}.`; blad.hidden = false; return; }
+      blad.hidden = true;
+      zapiszP({ ...patch, wyslano: TS }).then(ok => ok && toast('Projekt wysłany.', 'ok'));
+    } }, ikona('send'), ' Wyślij projekt');
+    body.append(h('div.actions', wyslij), blad, stanWysylki);
+
+    // Galeria: głosowanie na najlepszy projekt
+    const galeria = h('div');
+    body.append(galeria);
+    let galKlucz = '';
+    const rysujGalerie = () => {
+      const st = stan();
+      const odp = S.odp?.projekt || {};
+      const lista = Object.keys(st.galeria || {}).filter(u => odp[u]);
+      const glosy = S.odp?.glosy || {};
+      const moj = glosy[uid()]?.na;
+      const licz = u => Object.values(glosy).filter(g => g?.na === u).length;
+      const wynik = !!st.galeriaWynik;
+      const max = Math.max(0, ...lista.map(licz));
+      const k = `${lista.join()}|${moj}|${wynik}|${wynik ? lista.map(licz).join() : ''}`;
+      if (k === galKlucz) return;
+      galKlucz = k;
+      if (!lista.length || S.solo) return clear(galeria);
+      clear(galeria, h('section.card.galeria', h('h3', 'Galeria projektów: zagłosuj na najlepszy'),
+        h('p.muted', 'Jeden głos, możesz go zmienić. Na swój projekt głosować nie można.'),
+        h('div.proj-grid', lista.map(u => kartaProjektu(odp[u], {
+          nick: S.uczestnicy?.[u]?.nick || '', glosy: wynik ? licz(u) : null, wygrany: wynik && max > 0 && licz(u) === max,
+          akcja: h(`button.btn.small.${moj === u ? 'primary' : 'ghost'}`, { type: 'button', 'aria-pressed': String(moj === u), disabled: u === uid(),
+            onclick: () => ustaw('glosy', { na: u, t: TS }) }, u === uid() ? 'Wasz projekt' : moj === u ? 'Twój głos' : 'Głosuję') })))));
+    };
+
+    // Pola tekstowe wypełniamy zapisaną wartością, dopóki uczestnik ich nie dotknie
+    // (dane mogą przyjść chwilę po zbudowaniu widoku).
+    const dotkniete = new WeakSet();
+    const pola = [[cel, v => v.cel], [pop, v => v.pop], [opis, v => v.opis], [link, v => v.link],
+      ...pytania.flatMap(x => [[x.q, v => v.pyt?.[x.sk.id]?.q, x], ...(x.a ? [[x.a, v => v.pyt?.[x.sk.id]?.a, x]] : [])])];
+    for (const [el] of pola) el.addEventListener('input', () => dotkniete.add(el));
+    let kolejWlasna = false;
+    kolej = [...KOLEJNOSC.poczatek];
+    rysujKolej(false);
+    lista.addEventListener('click', () => { kolejWlasna = true; }, true);
     return {
       update() {
-        const m = moje('narzedzia') || {};
-        const j = jawne('narzedzia');
-        for (const { x, sel, fb } of wiersze) {
-          if (document.activeElement !== sel) sel.value = m[x.id] ?? '';
-          sel.disabled = j;
-          sel.classList.toggle('correct', j && m[x.id] === x.dobra);
-          sel.classList.toggle('wrong', j && m[x.id] != null && m[x.id] !== x.dobra);
-          clear(fb);
-          if (j) fb.append(feedback(m[x.id] === x.dobra, NARZEDZIA.opcje[x.dobra], x.why));
+        const v = m0();
+        for (const [el, get, x] of pola) {
+          const w = get(v) || '';
+          if (!dotkniete.has(el) && el.value !== w) { el.value = w; x?.odsw(); }
         }
-        const n = Object.keys(m).length;
-        statusStopki(stopka, n === NARZEDZIA.sytuacje.length, 'Wszystkie sytuacje mają narzędzie.', `Wybrano: ${n} z ${NARZEDZIA.sytuacje.length}.`);
+        if (!kolejWlasna && typeof v.kolej === 'string') { kolej = v.kolej.split(','); rysujKolej(!!v.kolejSpr); }
+        else if (v.kolejSpr && !lista.querySelector('.ok, .bad')) rysujKolej(true);
+        rTemat.sync(v.temat ?? null);
+        if (v.temat != null) cel.placeholder = P.tematy[v.temat].cel;
+        const di = P.dobor.findIndex(d => d.id === v.dobor);
+        rDobor.sync(di >= 0 ? di : null);
+        clear(rada, di >= 0 ? feedback(null, P.dobor[di].t, P.dobor[di].rada) : null);
+        if (document.activeElement !== sel) sel.value = v.narz ?? '';
+        for (const x of ust) x.inp.checked = !!v.ust?.[x.u.id];
+        clear(stanWysylki, v.wyslano ? feedback(true, 'Projekt wysłany', 'Możecie go jeszcze poprawić i wysłać ponownie.') : null);
+        wyslij.replaceChildren(ikona('send'), v.wyslano ? ' Wyślij ponownie' : ' Wyślij projekt');
+        rysujGalerie();
+        const k = kompletnosc(v);
+        statusStopki(stopka, k.pelny, `Gotowe kroki: ${k.gotowe} z 5${v.wyslano ? ' · projekt wysłany' : ''}.`, `Gotowe kroki: ${k.gotowe} z 5.`);
       },
     };
   },
@@ -743,62 +763,76 @@ const STAGES = {
   },
 
   quiz(body, stopka) {
-    const box = h('div.quiz');
+    const box = h('div.game.anim');
     body.append(box);
     if (S.solo) return quizSolo(box, stopka);
     let klucz = '';
     let wybrano = null;
+    let ring = null;
     const odpowiedz = (idx, i) => {
       if (wybrano != null) return;
       wybrano = i;
       S.db.set(`odpowiedzi/quiz/${quizId(idx)}/${uid()}`, { a: i, t: TS });
       render(true);
     };
-    const licznik = h('p.timer', { 'aria-live': 'off' });
+    const seria = idx => { let n = 0; for (let i = idx; i >= 0; i--) { const a = S.odp?.quiz?.[quizId(i)]?.[uid()]; if (a && a.a === QUIZ[i].ok) n++; else break; } return n; };
     const render = (wymus = false) => {
       const st = stan(), q = st.quiz;
       const k = `${q?.idx}|${q?.faza}`;
       const mojaOdp = q ? S.odp?.quiz?.[quizId(q.idx)]?.[uid()] : null;
       if (!wymus && k === klucz && (mojaOdp?.a ?? null) === wybrano) return;
-      klucz = k; wybrano = mojaOdp?.a ?? null;
+      // animacje tylko przy nowym pytaniu albo nowej fazie, nie przy każdym odświeżeniu danych
+      box.classList.toggle('anim', k !== klucz);
+      klucz = k; wybrano = mojaOdp?.a ?? null; ring = null;
       if (!q || q.faza == null) {
-        clear(box, h('div.card.center-block', h('p.big-number', `${QUIZ.length}`), h('p', 'pytań ze wszystkich części prezentacji'), h('p.muted', 'Gramy indywidualnie. Liczy się poprawność i szybkość: od 500 do 1000 punktów za dobrą odpowiedź.')));
+        clear(box, h('div.g-lobby', h('p.g-kicker', 'Zadanie 8'), h('p.g-title', 'Quiz'),
+          h('div.tiles.mini', [0, 1, 2, 3].map(i => kafelek(i, ''))),
+          h('p.g-sub', `${QUIZ.length} pytań ze wszystkich części prezentacji. Liczy się poprawność i szybkość: od 500 do 1000 punktów.`),
+          h('p.g-me', 'Grasz jako ', h('b', S.nick || 'Ty'), '. Czekamy, aż prowadzący rozpocznie quiz.')));
         return;
       }
+      const r = ranking(S.uczestnicy, S.odp, st);
+      const moje = r.findIndex(x => x.uid === uid());
       if (q.faza === 'ranking' || q.faza === 'koniec') {
-        const r = ranking(S.uczestnicy, S.odp, st);
-        const moje = r.findIndex(x => x.uid === uid());
-        clear(box, h('div.card.center-block', h('p.eyebrow', q.faza === 'koniec' ? 'Koniec quizu' : 'Ranking'),
-          h('p.big-number', moje >= 0 ? `${moje + 1}.` : '–'), h('p', `miejsce na ${r.length} · ${calk(r[moje]?.pkt || 0)} pkt`)),
-          h('div.card', h('h3', 'Czołówka'), h('ol.leader', r.slice(0, 5).map(x => h(`li${x.uid === uid() ? '.me' : ''}`, h('span', x.nick), h('span', `${calk(x.pkt)} pkt`))))));
+        const koniec = q.faza === 'koniec';
+        clear(box, h('div.g-head', h('span.g-pill', koniec ? 'Koniec quizu' : `Ranking po pytaniu ${q.idx + 1}`)),
+          h('div.g-me-rank', h('span.g-big', moje >= 0 ? `${moje + 1}.` : '–'), h('span', `miejsce na ${r.length} · ${calk(r[moje]?.pkt || 0)} pkt`)),
+          koniec ? podium(ctx()) : null,
+          listaRankingu(ctx(), 5, uid()));
         return;
       }
       const pyt = QUIZ[q.idx];
       const wynik = q.faza === 'wynik';
-      const przyciski = pyt.a.map((a, i) => h(`button.qa.qa${i}`, {
-        type: 'button', disabled: wybrano != null || wynik, 'aria-pressed': String(wybrano === i), onclick: () => odpowiedz(q.idx, i),
-        class: wynik ? (i === pyt.ok ? 'right' : wybrano === i ? 'wrong' : 'dim') : '',
-      }, h('b', 'ABCD'[i]), h('span', a)));
       const start = st.quizStarty?.[quizId(q.idx)];
+      const stanKafelka = i => wynik ? (i === pyt.ok ? 'right' : wybrano === i ? 'wrong' : 'dim') : wybrano == null ? '' : wybrano === i ? 'picked' : 'dim';
+      if (!wynik) ring = pierscien(false);
+      let dol = null;
+      if (wynik) {
+        const ok = wybrano === pyt.ok;
+        const n = seria(q.idx);
+        dol = ok ? baner('ok', 'Dobrze!', `+${punktyQuiz(mojaOdp, start, pyt.czas)} pkt${n >= 2 ? ` · seria: ${n} z rzędu` : ''}`, moje >= 0 ? `${moje + 1}. miejsce` : null)
+          : baner(wybrano == null ? 'none' : 'bad', wybrano == null ? 'Czas minął' : 'Niestety nie', `Poprawna odpowiedź: ${'ABCD'[pyt.ok]}. ${pyt.a[pyt.ok]}`, moje >= 0 ? `${moje + 1}. miejsce` : null);
+      } else if (wybrano != null) dol = h('p.g-wait', h('span.dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), 'Odpowiedź przyjęta. Czekamy na pozostałych…');
       clear(box,
-        h('div.quiz-head', h('p.eyebrow', `Pytanie ${q.idx + 1} z ${QUIZ.length}`), wynik ? null : licznik),
-        h('h3.quiz-q', pyt.q),
-        h('div.quiz-answers', przyciski),
-        wynik ? feedback(wybrano === pyt.ok, wybrano === pyt.ok ? `Dobrze! +${punktyQuiz(mojaOdp, start, pyt.czas)} pkt` : wybrano == null ? 'Brak odpowiedzi' : 'Niestety nie', `Poprawna odpowiedź: ${'ABCD'[pyt.ok]}. ${pyt.a[pyt.ok]}`)
-          : wybrano != null ? h('p.muted.center', 'Odpowiedź przyjęta. Czekamy na pozostałych…') : null);
+        h('div.g-head', h('span.g-pill', `Pytanie ${q.idx + 1} z ${QUIZ.length}`), ring),
+        wynik ? dol : null,
+        h('h3.g-q', pyt.q),
+        h('div.tiles', pyt.a.map((a, i) => kafelek(i, a, { tag: 'button', stan: stanKafelka(i),
+          attrs: { type: 'button', disabled: wybrano != null || wynik, 'aria-pressed': String(wybrano === i), onclick: () => odpowiedz(q.idx, i) } }))),
+        wynik ? null : dol);
+    };
+    const tick = () => {
+      const st = stan(), q = st.quiz;
+      if (!ring || !q || q.faza !== 'pytanie') return;
+      const start = st.quizStarty?.[quizId(q.idx)];
+      if (!start) return;
+      const zostalo = Math.max(0, QUIZ[q.idx].czas - (S.db.now() - start) / 1000);
+      ring.ustaw(zostalo, QUIZ[q.idx].czas);
+      if (zostalo === 0 && wybrano == null) $$all('.tile', box).forEach(b => { b.disabled = true; });
     };
     return {
-      update() { render(); },
-      tick() {
-        const st = stan(), q = st.quiz;
-        if (!q || q.faza !== 'pytanie') return;
-        const start = st.quizStarty?.[quizId(q.idx)];
-        if (!start) return;
-        const zostalo = Math.max(0, Math.ceil(QUIZ[q.idx].czas - (S.db.now() - start) / 1000));
-        licznik.textContent = `${zostalo} s`;
-        licznik.classList.toggle('low', zostalo <= 5);
-        if (zostalo === 0 && wybrano == null) $$all('.qa', box).forEach(b => { b.disabled = true; });
-      },
+      update() { render(); tick(); statusStopki(stopka, true, '', ''); },
+      tick,
     };
   },
 
@@ -811,7 +845,6 @@ const STAGES = {
         const r = ranking(S.solo ? { [uid()]: { nick: S.nick } } : S.uczestnicy, S.odp, st);
         const moje = r.findIndex(x => x.uid === uid());
         clear(box,
-          !S.solo && jawne('start') ? h('div.card', porownanie(ctx())) : h('div.card', h('p', S.solo ? START.wyjasnienie : 'Prowadzący zaraz pokażą wynik eksperymentu z początku zajęć: ochotnicy kontra cała sala.')),
           h('div.card.center-block', h('p.eyebrow', 'Twój wynik'), h('p.big-number', `${calk(r[moje]?.pkt || 0)} pkt`), !S.solo ? h('p', `${moje + 1}. miejsce na ${r.length}`) : null),
           h('div.card', h('h3', 'Najważniejsze zdanie z zajęć'), h('p.lead', 'O reprezentatywności decyduje dobór próby, a nie internet ani liczba odpowiedzi.'),
             h('p', 'Chcesz poćwiczyć jeszcze raz? Wybierz „Ćwicz samodzielnie” na ekranie startowym.')));
@@ -840,26 +873,30 @@ function quizSolo(box, stopka) {
   S.quizSolo = S.quizSolo || { i: 0, quiz: null, starty: {} };
   const Q = S.quizSolo;
   const pokaz = () => {
+    box.classList.add('anim');
     if (Q.i >= QUIZ.length) {
       Q.quiz = { idx: QUIZ.length - 1, faza: 'koniec' };
       const pk = punkty(uid(), S.odp, stan());
-      clear(box, h('div.card.center-block', h('p.eyebrow', 'Koniec quizu'), h('p.big-number', `${calk(pk)} pkt`), h('p', 'łącznie ze wszystkich zadań'),
-        h('button.btn.ghost', { type: 'button', onclick: () => { Q.i = 0; Q.quiz = null; Q.starty = {}; S.db.set('odpowiedzi/quiz', null).then(pokaz); } }, 'Zagraj jeszcze raz')));
+      clear(box, h('div.g-lobby', h('p.g-kicker', 'Koniec quizu'), h('p.g-title', `${calk(pk)} pkt`), h('p.g-sub', 'łącznie ze wszystkich zadań'),
+        h('button.btn.g-btn', { type: 'button', onclick: () => { Q.i = 0; Q.quiz = null; Q.starty = {}; S.db.set('odpowiedzi/quiz', null).then(pokaz); } }, 'Zagraj jeszcze raz')));
       return;
     }
     const pyt = QUIZ[Q.i];
     Q.starty[quizId(Q.i)] = Date.now();
     Q.quiz = { idx: Q.i, faza: 'pytanie' };
     const fb = h('div');
-    const przyciski = pyt.a.map((a, i) => h(`button.qa.qa${i}`, { type: 'button', onclick: () => {
-      przyciski.forEach((b, k) => { b.disabled = true; b.classList.add(k === pyt.ok ? 'right' : k === i ? 'wrong' : 'dim'); });
+    const kafelki = pyt.a.map((a, i) => kafelek(i, a, { tag: 'button', attrs: { type: 'button', onclick: () => {
+      box.classList.remove('anim');
+      kafelki.forEach((b, k) => { b.disabled = true; b.classList.add(k === pyt.ok ? 'right' : k === i ? 'wrong' : 'dim'); });
+      kafelki[pyt.ok].append(h('span.tile-mark', ikona('check')));
       S.db.set(`odpowiedzi/quiz/${quizId(Q.i)}/${uid()}`, { a: i, t: Date.now() });
       Q.quiz = { idx: Q.i, faza: 'wynik' };
-      clear(fb, feedback(i === pyt.ok, i === pyt.ok ? 'Dobrze!' : 'Niestety nie', `Poprawna odpowiedź: ${'ABCD'[pyt.ok]}. ${pyt.a[pyt.ok]}`),
-        h('button.btn.primary', { type: 'button', onclick: () => { Q.i++; pokaz(); } }, Q.i + 1 < QUIZ.length ? 'Następne pytanie' : 'Zobacz wynik'));
+      box.classList.add('anim');
+      clear(fb, i === pyt.ok ? baner('ok', 'Dobrze!', null) : baner('bad', 'Niestety nie', `Poprawna odpowiedź: ${'ABCD'[pyt.ok]}. ${pyt.a[pyt.ok]}`),
+        h('div.g-actions', h('button.btn.g-btn', { type: 'button', onclick: () => { Q.i++; pokaz(); } }, Q.i + 1 < QUIZ.length ? 'Następne pytanie' : 'Zobacz wynik')));
       fb.querySelector('button')?.focus();
-    } }, h('b', 'ABCD'[i]), h('span', a)));
-    clear(box, h('div.quiz-head', h('p.eyebrow', `Pytanie ${Q.i + 1} z ${QUIZ.length}`)), h('h3.quiz-q', pyt.q), h('div.quiz-answers', przyciski), fb);
+    } } }));
+    clear(box, h('div.g-head', h('span.g-pill', `Pytanie ${Q.i + 1} z ${QUIZ.length}`), h('span.g-pill', 'bez limitu czasu')), h('h3.g-q', pyt.q), h('div.tiles', kafelki), fb);
   };
   pokaz();
   return { update() { statusStopki(stopka, false, '', 'Tryb samodzielny: pytania bez limitu czasu.'); } };
@@ -985,16 +1022,6 @@ function kalkulatorWag() {
   licz();
   return h('section.card', h('h3', 'Kalkulator wag'), h('p', 'Zmień skład próby i zobacz, jak reagują wagi, wynik ważony i deff. Startowe wartości są takie jak w arkuszu 3.'),
     suwaki.map(x => x.row), wyj);
-}
-
-/* ───────────── doktor pytań (wolny) ───────────── */
-function doktor() {
-  const q = h('textarea#dq', { rows: 2, maxLength: 400, placeholder: 'Wpisz pytanie z własnej ankiety' });
-  const a = h('input#da', { maxLength: 300, placeholder: 'Odpowiedzi oddziel ukośnikiem /' });
-  const out = h('ul.diag', { 'aria-live': 'polite' });
-  const run = () => clear(out, diagnoza(q.value, a.value).map(d => h(`li.${d.typ}`, h('b', d.tytul), ' ', d.opis)));
-  q.addEventListener('input', run); a.addEventListener('input', run); run();
-  return h('div.doctor-body', h('div.field', h('label', { for: 'dq' }, 'Pytanie'), q), h('div.field', h('label', { for: 'da' }, 'Odpowiedzi'), a), out);
 }
 
 /* ───────────── panel boczny: asystent AI ───────────── */

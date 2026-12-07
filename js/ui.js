@@ -77,10 +77,13 @@ export const ikona = name => {
 };
 
 // Komunikaty „toast” ogłaszane czytnikom ekranu przez aria-live.
-export function toast(tekst, typ = 'info', ms = 4200) {
+export function toast(tekst, typ = 'info', ms = 4200, klucz = null) {
   let box = $('#toasts');
   if (!box) { box = h('div#toasts', { 'aria-live': 'polite', role: 'status' }); document.body.append(box); }
+  if (klucz) for (const stary of box.querySelectorAll('.toast')) if (stary.dataset.k === klucz) stary.remove();
+  while (box.children.length >= 2) box.firstElementChild.remove();
   const t = h(`div.toast.${typ}`, tekst);
+  if (klucz) t.dataset.k = klucz;
   box.append(t);
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, ms);
 }

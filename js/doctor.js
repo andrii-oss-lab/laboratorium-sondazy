@@ -19,7 +19,8 @@ export function diagnoza(pytanie, odpowiedzi = '') {
     W('w', 'Pytanie sugerujące', 'Ocena wpisana w pytanie popycha respondenta. Usuń przymiotniki oceniające i „zgadzasz się, że”.');
   if (ma(ql.replace(/^(czy|jak|ile|gdzie|kiedy|na ile)\s+/, ''), /\s(i|oraz|a także|lub|albo)\s/))
     W('w', 'Możliwe pytanie podwójne', 'Spójnik „i”, „oraz” albo „lub” często łączy dwie sprawy w jednym pytaniu. Jeśli tak jest, zrób z tego dwa pytania.');
-  if (ma(ql, /\b(często|rzadko|regularnie|dużo|mało|zwykle|czasami|niedawno|ostatnio)\b/))
+  // pomijamy stwierdzenia w cudzysłowie (np. teza do skali Likerta) i „zwykle” przy pytaniu o liczbę
+  if (ma(ql.replace(/[„"“][^”"]*[”"]/g, ''), /\b(często|rzadko|regularnie|dużo|mało|czasami|niedawno|ostatnio)\b/))
     W('w', 'Nieostre słowo', '„Często” czy „ostatnio” każdy rozumie inaczej. Podaj okres i liczbę, np. „ile dni w ostatnim tygodniu…”.');
   if (q.split(/\s+/).length > 25)
     W('i', 'Długie pytanie', 'Ponad 25 słów. Skróć, żeby respondent nie zgubił sensu.');

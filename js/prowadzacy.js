@@ -3,30 +3,29 @@
 
 import { polacz, maFirebase, POKOJ_RE, TS } from './store.js';
 import { DOMYSLNY_POKOJ, ASYSTENT_TIMEOUT_S } from './config.js';
-import { ETAPY, etap, etapLabel, LICZBY, KLASYFIKACJA, ZRODLA, NAPRAW, QUIZ, CIEKAWOSTKI, quizId } from './content.js';
+import { ETAPY, etap, etapLabel, LICZBY, KLASYFIKACJA, ZRODLA, QUIZ, CIEKAWOSTKI, PROJEKT, quizId } from './content.js';
+import { kompletnosc, ostrzezenia } from './projekt-ui.js';
 import { h, $, clear, toast, ikona, calk, store as trwaly, kartaStore, debounce, linkUczestnika, qrSvg } from './ui.js';
 const store = maFirebase() ? trwaly : kartaStore;
-import { odsloniete, ranking, eksperyment } from './wyniki.js';
+import { odsloniete, ranking } from './wyniki.js';
 import { wynikiEtapu } from './widoki.js';
 
 const P = { db: null, pokoj: '', stan: {}, odp: {}, uczestnicy: {}, online: {}, asystent: {}, asStatus: null, tab: 'uczestnicy' };
 const main = $('#main');
 
 const NOTATKI = {
-  start: 'Slajd 2 „Dołączcie”. Po dołączeniu każdy widzi krótką DOBROWOLNĄ ankietę (6 pytań, można pominąć) – nie mówimy, że to eksperyment. Po ok. 3 minutach (np. po agendzie) otwórz „Pytanie do wszystkich”: dwa pytania, odpowiada cała sala. Wyników nie pokazujemy do końca zajęć.',
+  start: 'Slajd 2 „Dołączcie”: ekran pokazuje QR i listę osób online. Gdy większość dołączy, przechodzimy do agendy, a po slajdzie 4 klikamy Zadanie 1.',
   liczby: 'Czytamy pytanie A, sala głosuje, odsłaniamy. Tak samo B i C. Wniosek: co piąty dorosły nie korzysta regularnie z internetu, więc sondaż wyłącznie online pomija go z definicji (błąd pokrycia).',
   couper: 'Pary mają 2 minuty. Odsłaniamy A–F po kolei i pytamy salę przed każdym kliknięciem. Pułapki: C (kwoty nie zmieniają typu), D (tylko studenci UEP), E (tylko odwiedzający sklep).',
   zrodla: 'Czytamy po kolei, sala odpowiada, odsłaniamy. 1 pokrycie, 2 dobór, 3 braki odpowiedzi, 4 i 5 pomiar.',
   obciazenie: 'Głosowanie, potem odsłonięcie A → B → C. Następnie wszyscy klikają „Przeprowadź trzy sondaże”: na ekranie widać kropki całej sali. A trafia zawsze w to samo, ale złe miejsce.',
   flagi: '90 sekund na szukanie. Zbieramy pomysły z sali, potem odsłaniamy flagi. Bonus: populacja w nagłówku, brak struktury próby, brak marginesu błędu.',
-  excel: 'Plik pobierają ze strony. Pracują w parach, 18 minut: arkusz 1 trzy minuty, arkusz 2 cztery, arkusz 3 osiem, bonus dla szybszych. Na ekranie widać postęp. Po omówieniu odsłoń wyniki.',
-  napraw: 'Pary poprawiają trzy pytania. Wybierz jedną lub dwie dobre poprawki i pokaż na ekranie. Potem odsłoń diagnozę.',
-  dane: 'Po slajdzie 11 (Pew i boty). 2 minuty: przy sześciu respondentach decydują „zostaw” albo „usuń”. Odsłoń i omów: A, D i E usuwamy (speeder, bot, duplikat), B, C i F zostają – C jest szybki, ale powyżej progu 40% mediany. Nadgorliwe czyszczenie też psuje wynik.',
-  kolejnosc: 'Po slajdzie 22 (etapy ankiety). 90 sekund na ułożenie pięciu bloków. Poprawnie: wstęp z RODO, pytanie filtrujące, pytania główne, pytania drażliwe, metryczka.',
-  narzedzia: 'Po slajdzie 24 (narzędzia). Minuta: cztery sytuacje, cztery narzędzia. Klucz: Google Forms, Microsoft Forms, LimeSurvey, Interankiety. SurveyPlanet jest dystraktorem.',
-  ai: 'Po slajdzie 25 (AI). 90 sekund. Pomaga: pretest pytań, kodowanie odpowiedzi otwartych z kontrolą, tłumaczenie z przeglądem (TRAPD w ESS). Szkodzi: syntetyczni respondenci i odpowiedzi wklejane z czatu.',
-  quiz: 'Quiz na żywo bez limitu graczy. Po każdym pytaniu krótko komentujemy poprawną odpowiedź, zwłaszcza wagi, deff i typologię Coupera.',
-  powrot: 'Odsłoń wyniki eksperymentu: ochotnicy z dobrowolnej ankiety kontra cała sala, plus pytanie kontrolne. Ekran liczy ρ i pokazuje, że wzór Menga daje dokładnie tę różnicę. Przy 15–25 osobach efekt może być słabszy – wtedy mówimy, że to też lekcja: mała grupa, duża losowość, a mechanizm pokazał symulator w zadaniu 5.',
+  projekt: 'Główne zadanie (Osoba 4), slajd 23, po slajdach „Narzędzia”, „Etapy” i „Najczęstsze błędy” (20–22). Pary mają 20–25 minut na pięć kroków. Na ekranie widać postęp i tematy. Chodzimy po sali i pomagamy. Ok. 5 minut przed końcem wybierz 3–4 wysłane projekty: „Pokaż na ekranie” omawia jeden, „Do galerii” zbiera kilka. Sala od razu głosuje na stronie (minuta), potem „Pokaż wyniki głosowania”. Najlepszy projekt dostaje +200 pkt.',
+  ai: 'Po slajdzie „AI w sondażach”. 90 sekund. Pomaga: pretest pytań, kodowanie odpowiedzi otwartych z kontrolą, tłumaczenie z przeglądem (TRAPD w ESS). Szkodzi: syntetyczni respondenci i odpowiedzi wklejane z czatu.',
+  quiz: 'Osiem pytań bez limitu graczy: cztery z teorii i cztery „co jest źle w tym pytaniu”. Po każdym krótko komentujemy, zwłaszcza wagę 2,67 i błędy w pytaniach.',
+  excel: 'Bonus, zawsze otwarty: pary mogą go robić w domu albo jeśli skończą wcześniej. Na zajęciach go nie omawiamy. Przycisk tylko odsłania omówienie wszystkim naraz, jeśli zostanie czas.',
+  dane: 'Bonus, zawsze otwarty. A, D i E usuwamy (speeder, bot, duplikat), B, C i F zostają – C jest szybki, ale powyżej progu 40% mediany. Przycisk odsłania odpowiedź wszystkim naraz.',
+  powrot: 'Slajd „Podsumowanie”: ekran pokazuje ranking i najważniejsze zdanie z zajęć. Po zajęciach: Eksport wyników i Wyczyść pokój.',
 };
 
 init();
@@ -137,7 +136,8 @@ function render() {
 
 function liczbaOdp(id) {
   if (id === 'quiz') return Object.keys(P.odp?.quiz?.[quizId(P.stan?.quiz?.idx ?? 0)] || {}).length;
-  if (id === 'powrot' || id === 'start') return Object.keys(P.odp?.start2 || {}).length;
+  if (id === 'start') return Object.keys(P.online || {}).length;
+  if (id === 'powrot') return 0;
   return Object.keys(P.odp?.[id] || {}).length;
 }
 
@@ -148,12 +148,12 @@ function renderEtapy() {
     h('ol.p-list', ETAPY.map(e => {
       const cur = aktualny() === e.id;
       const otw = !!P.stan?.otwarte?.[e.id];
-      return h(`li${cur ? '.current' : ''}`,
+      return h(`li${cur ? '.current' : ''}${e.bonus ? '.bonus' : ''}`,
         h('button.p-stage', { type: 'button', id: `p-st-${e.id}`, 'aria-current': cur ? 'step' : null, onclick: () => otworz(e.id) },
-          h('span.step-num', e.nr ? e.krotko : '•'),
-          h('span.p-stage-name', e.nr ? e.tytul : e.tytul),
+          h('span.step-num', e.nr || e.bonus ? e.krotko : '•'),
+          h('span.p-stage-name', e.tytul),
           h('span.p-count', { title: 'Liczba odpowiedzi' }, `${liczbaOdp(e.id)}`)),
-        h('span.p-flags', otw ? 'otwarte' : 'zamknięte', odsloniete(P.stan, e.id) ? ' · odsłonięte' : ''));
+        h('span.p-flags', e.bonus ? 'bonus · zawsze otwarte' : otw ? 'otwarte' : 'zamknięte', odsloniete(P.stan, e.id) ? ' · odsłonięte' : ''));
     })),
     h('p.small.muted', 'Kliknięcie etapu otwiera go uczestnikom i przełącza ich widok (jeśli „Podążaj za prowadzącym” jest włączone).'));
 }
@@ -167,8 +167,17 @@ function renderGlowny() {
   const e = etap(id);
   const prev = box.querySelector('.p-preview-body');
   const scroll = prev?.scrollTop;
+  // szybkie przejście do poprzedniego i następnego etapu (bez zadań bonusowych)
+  const glowne = ETAPY.filter(x => !x.bonus);
+  const i = glowne.findIndex(x => x.id === id);
+  const wstecz = i > 0 ? glowne[i - 1] : null, dalej = i >= 0 && i < glowne.length - 1 ? glowne[i + 1] : null;
+  const nazwa = x => (x.nr ? `Zadanie ${x.nr}` : x.skrot);
   clear(box,
-    h('header.p-head', h('p.eyebrow', e.czesc), h('h2', etapLabel(id)), h('p.note', NOTATKI[id] || '')),
+    h('header.p-head',
+      h('div.p-nav',
+        wstecz ? h('button.btn.small.ghost', { type: 'button', onclick: () => otworz(wstecz.id), title: etapLabel(wstecz.id) }, `← ${nazwa(wstecz)}`) : h('span'),
+        dalej ? h('button.btn.small.primary', { type: 'button', onclick: () => otworz(dalej.id), title: etapLabel(dalej.id) }, `Dalej: ${nazwa(dalej)} →`) : null),
+      h('p.eyebrow', e.czesc), h('h2', etapLabel(id)), h('p.note', NOTATKI[id] || '')),
     h('div.p-controls', sterowanie(id)),
     h('section.card.p-preview', h('h3', 'Podgląd wyników (tak samo na ekranie)'), h('div.p-preview-body', wynikiEtapu(id, ctx(), { duzy: false }))));
   if (scroll) box.querySelector('.p-preview-body').scrollTop = scroll;
@@ -183,30 +192,36 @@ function przyciskOdslon(sciezka, label) {
 function sterowanie(id) {
   const st = P.stan || {};
   switch (id) {
-    case 'start':
-    case 'powrot': {
-      const e = eksperyment(P.odp);
-      const online = Object.keys(P.online || {}).length;
-      const czeka = Math.max(0, online - e.wypelnilo - e.pominelo);
-      return [h('div.card.inline',
-        h('span', `Dobrowolna ankieta: `, h('b', `${e.wypelnilo} wypełniło`), ` · ${e.pominelo} pominęło · ${czeka} jeszcze nie zdecydowało`),
-        h('span.muted', `Pytanie do wszystkich: ${e.N} odpowiedzi`)),
-      h('div.actions',
-        h(`button.btn.small.${st.krok2 ? 'primary' : 'ghost'}`, { type: 'button', 'aria-pressed': String(!!st.krok2), onclick: () => P.db.set('stan/krok2', st.krok2 ? null : true) }, st.krok2 ? 'Pytanie do wszystkich: otwarte' : 'Otwórz pytanie do wszystkich (krok 2)'),
-        przyciskOdslon('start', 'Wyniki eksperymentu'))];
-    }
+    case 'start': return h('p.muted', `Online: ${Object.keys(P.online || {}).length}. Gdy wszyscy dołączą, kliknij Zadanie 1.`);
+    case 'powrot': return null;
     case 'liczby': return h('div.actions', LICZBY.pytania.map(q => przyciskOdslon(`liczby/${q.id}`, `Odpowiedź ${q.id}`)));
     case 'couper': return h('div.actions', KLASYFIKACJA.map(c => przyciskOdslon(`couper/${c.id}`, c.id)), h('button.btn.small.ghost', { type: 'button', onclick: () => P.db.update('stan/odsloniete', Object.fromEntries(KLASYFIKACJA.map(c => [`couper/${c.id}`, true]))) }, 'Wszystkie'));
     case 'zrodla': return h('div.actions', ZRODLA.map((s, i) => przyciskOdslon(`zrodla/${s.id}`, String(i + 1))), h('button.btn.small.ghost', { type: 'button', onclick: () => P.db.update('stan/odsloniete', Object.fromEntries(ZRODLA.map(s => [`zrodla/${s.id}`, true]))) }, 'Wszystkie'));
     case 'obciazenie': case 'flagi': case 'excel': return h('div.actions', przyciskOdslon(id, id === 'excel' ? 'Wyniki i omówienie' : 'Odpowiedź'));
-    case 'napraw': {
-      const odp = P.odp?.napraw || {};
-      return [h('div.actions', przyciskOdslon('napraw', 'Diagnoza i lepsze wersje'), st.pokaz?.napraw ? h('button.btn.small.ghost', { type: 'button', onclick: () => P.db.set('stan/pokaz/napraw', null) }, 'Ukryj poprawki z ekranu') : null),
-        h('ul.p-subs', Object.entries(odp).map(([uid, v]) => h('li',
-          h('b', P.uczestnicy?.[uid]?.nick || '?'), ' ', h('span.muted', NAPRAW.map(q => v?.[q.id]?.q).filter(Boolean)[0] || ''),
-          h('button.btn.small.ghost', { type: 'button', onclick: () => P.db.set('stan/pokaz/napraw', uid) }, st.pokaz?.napraw === uid ? 'Na ekranie' : 'Pokaż na ekranie'))))];
+    case 'projekt': {
+      const odp = P.odp?.projekt || {};
+      const gal = st.galeria || {};
+      const nGal = Object.keys(gal).filter(u => odp[u]).length;
+      const glosy = Object.keys(P.odp?.glosy || {}).length;
+      const wpisy = Object.entries(odp).sort((a, b) => (b[1]?.wyslano ? 1 : 0) - (a[1]?.wyslano ? 1 : 0) || kompletnosc(b[1]).gotowe - kompletnosc(a[1]).gotowe);
+      return [h('div.actions',
+        st.pokaz?.projekt ? h('button.btn.small.ghost', { type: 'button', onclick: () => P.db.set('stan/pokaz/projekt', null) }, 'Zdejmij projekt z ekranu') : null,
+        nGal ? h(`button.btn.small.${st.galeriaWynik ? 'primary' : 'ghost'}`, { type: 'button', 'aria-pressed': String(!!st.galeriaWynik), onclick: () => P.db.set('stan/galeriaWynik', st.galeriaWynik ? null : true) }, st.galeriaWynik ? 'Wyniki głosowania: widoczne' : `Pokaż wyniki głosowania (${glosy} głosów)`) : null,
+        nGal ? h('button.btn.small.ghost', { type: 'button', onclick: () => { P.db.set('stan/galeria', null); P.db.set('stan/galeriaWynik', null); P.db.set('odpowiedzi/glosy', null); } }, 'Wyczyść galerię i głosy') : null),
+        h('p.muted.small', nGal ? `W galerii: ${nGal}. Uczestnicy głosują na stronie (jeden głos na osobę).` : 'Wybierz 3–4 projekty „Do galerii”, a sala zagłosuje na najlepszy.'),
+        wpisy.length ? h('ul.p-subs', wpisy.map(([uid, v]) => {
+          const k = kompletnosc(v);
+          const w = ostrzezenia(v);
+          const temat = PROJEKT.tematy[v?.temat]?.t;
+          return h('li',
+            h('b', P.uczestnicy?.[uid]?.nick || '?'), ' ',
+            h('span.muted', `${temat || 'bez tematu'} · kroki ${k.gotowe}/5${w ? ` · uwagi: ${w}` : ''}`), ' ',
+            v?.wyslano ? h('span.chip.ok', 'wysłany') : null,
+            h('button.btn.small.ghost', { type: 'button', 'aria-pressed': String(st.pokaz?.projekt === uid), onclick: () => P.db.set('stan/pokaz/projekt', st.pokaz?.projekt === uid ? null : uid) }, st.pokaz?.projekt === uid ? 'Na ekranie' : 'Pokaż na ekranie'),
+            h(`button.btn.small.${gal[uid] ? 'primary' : 'ghost'}`, { type: 'button', 'aria-pressed': String(!!gal[uid]), onclick: () => P.db.set(`stan/galeria/${uid}`, gal[uid] ? null : true) }, gal[uid] ? 'W galerii' : 'Do galerii'));
+        })) : h('p.muted', 'Pary jeszcze nic nie zapisały.')];
     }
-    case 'dane': case 'kolejnosc': case 'narzedzia': case 'ai': return h('div.actions', przyciskOdslon(id, 'Odpowiedź'));
+    case 'dane': case 'ai': return h('div.actions', przyciskOdslon(id, 'Odpowiedź'));
     case 'quiz': return sterowanieQuizu();
     default: return null;
   }

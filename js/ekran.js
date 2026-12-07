@@ -4,9 +4,9 @@ import { polacz, POKOJ_RE } from './store.js';
 import { DOMYSLNY_POKOJ } from './config.js';
 import { etap, etapLabel, QUIZ, quizId } from './content.js';
 import { h, $, clear, debounce, linkUczestnika, ikona } from './ui.js';
-import { odsloniete } from './wyniki.js';
 import { wynikiEtapu, widokDolacz, tablicaWynikow, opisZadania } from './widoki.js';
 import { ikonaEtapu } from './wykresy.js';
+import { scenaQuizu } from './quiz-ui.js';
 
 const E = { db: null, stan: {}, odp: {}, uczestnicy: {}, online: {} };
 const main = $('#main');
@@ -36,16 +36,24 @@ async function render() {
   const id = st.etap || 'start';
   $('#s-online').textContent = `${Object.keys(E.online || {}).length} online`;
   // Widok dołączania przerysowujemy tylko, gdy zmieni się lista osób (kod QR jest asynchroniczny)
-  if (tryb === 'dolacz' || (tryb === 'auto' && id === 'start' && !odsloniete(st, 'start'))) {
-    const k = `dolacz|${Object.keys(E.online || {}).sort().join()}|${Object.keys(E.odp?.start2 || {}).length}|${st.krok2}`;
+  if (tryb === 'dolacz' || (tryb === 'auto' && id === 'start')) {
+    const k = `dolacz|${Object.keys(E.online || {}).sort().join()}`;
     if (k === klucz) return;
     klucz = k;
     const widok = await widokDolacz(pokoj, E.online, E.uczestnicy, true);
-    const n = Object.keys(E.odp?.start2 || {}).length;
-    clear(main, h('section.screen-view', widok, id === 'start' && st.krok2 ? h('p.screen-sub', `Pytanie do wszystkich na stronie: ${n} odpowiedzi. Wynik pokażemy na końcu zajęć.`) : null));
+    clear(main, h('section.screen-view', widok));
     return;
   }
   klucz = '';
+  if (tryb === 'auto' && id === 'quiz') {
+    // Scena quizu: przebudowa tylko przy nowym pytaniu albo fazie; liczniki aktualizujemy w miejscu.
+    const k = `${st.quiz?.idx}|${st.quiz?.faza}`;
+    if (E.quizEl && E.quizEl.klucz === k && main.contains(E.quizEl)) { E.quizEl.aktualizuj(ctx()); return; }
+    E.quizEl = scenaQuizu(ctx(), { duzy: true, anim: true });
+    clear(main, h('section.screen-view.quiz-screen', E.quizEl));
+    return;
+  }
+  E.quizEl = null;
   if (tryb === 'ranking') return clear(main, h('section.screen-view', h('p.eyebrow', 'Ranking'), h('h1', 'Najlepsze wyniki'), tablicaWynikow(ctx(), 10)));
   const e = etap(id);
   clear(main, h('section.screen-view',
@@ -55,6 +63,7 @@ async function render() {
 }
 
 function tick() {
+  if (E.quizEl) E.quizEl.tick(E.db.now());
   const q = E.stan?.quiz;
   const el = $('#s-timer');
   if (!el || q?.faza !== 'pytanie') return;

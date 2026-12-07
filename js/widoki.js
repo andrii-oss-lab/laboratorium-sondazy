@@ -2,10 +2,12 @@
 // panel prowadzącego (podgląd) i uczestnik po odsłonięciu odpowiedzi.
 
 import { h, slupki, pl, proc, calk, ikona, qrSvg, linkUczestnika } from './ui.js';
-import { START, LICZBY, KLASYFIKACJA, ZRODLA, OBCIAZENIE, FLAGI, EXCEL, NAPRAW, DANE, KOLEJNOSC, kolejnoscPoprawna, NARZEDZIA, AI_ANKIETA, QUIZ, COUPER, BLEDY, quizId } from './content.js';
-import { odsloniete, ranking, rozklad, sprawdzExcel, punktyQuiz, eksperyment, trafieniaKolejnosci } from './wyniki.js';
+import { LICZBY, KLASYFIKACJA, ZRODLA, OBCIAZENIE, FLAGI, EXCEL, DANE, AI_ANKIETA, QUIZ, COUPER, BLEDY, PROJEKT, quizId } from './content.js';
+import { odsloniete, ranking, rozklad, sprawdzExcel, punktyQuiz } from './wyniki.js';
+import { kartaProjektu, kompletnosc } from './projekt-ui.js';
 import { PRAWDA } from './sim.js';
-import { skalaLiczby, mapaCoupera, lejekTSE, kartaRespondenta, skladSondazy, krzywaMenga } from './wykresy.js';
+import { scenaQuizu } from './quiz-ui.js';
+import { skalaLiczby, mapaCoupera, lejekTSE, kartaRespondenta, skladSondazy } from './wykresy.js';
 
 const ileOdp = o => Object.keys(o || {}).length;
 const procent = (a, b) => (b ? Math.round((a / b) * 100) : 0);
@@ -17,45 +19,11 @@ export function wynikiEtapu(id, ctx, opt = {}) {
   return f ? f(ctx, opt) : h('p.muted', 'Brak wyników dla tego etapu.');
 }
 
-export function porownanie(ctx, { duzy = false } = {}) {
-  const e = eksperyment(ctx.odp);
-  const g = e.glowne, k = e.kontrolne;
-  const pc = v => (Number.isFinite(v) ? `${pl(v * 100, 0)}%` : '–');
-  const pkt = v => (Number.isFinite(v) ? `${v >= 0 ? '+' : '−'}${pl(Math.abs(v) * 100, 1)} pkt proc.` : '–');
-  const para = (tytul, c, jedn) => h('section.result-card',
-    h('h3', tytul),
-    slupki([
-      { label: `Ochotnicy z dobrowolnej ankiety (n = ${c.n})`, value: Number.isFinite(c.pn) ? Math.round(c.pn * 100) : 0, hi: true },
-      { label: `Cała sala (N = ${c.N})`, value: Number.isFinite(c.p) ? Math.round(c.p * 100) : 0 },
-    ], { max: 100, format: v => `${v}% ${jedn}` }),
-    h('p.answer', `Różnica: ${pkt(c.blad)}`));
-  let uwaga = null;
-  if (!g.N) uwaga = 'Nikt jeszcze nie odpowiedział na pytanie do wszystkich (krok 2).';
-  else if (!g.n) uwaga = 'Nikt nie wypełnił dobrowolnej ankiety, więc nie ma z kim porównać.';
-  else if (g.n === g.N) uwaga = 'Dobrowolną ankietę wypełnili wszyscy (f = 1): tym razem samoselekcji nie było.';
-  else if (!(g.sigma > 0)) uwaga = 'Wszyscy odpowiedzieli tak samo (σ = 0), więc różnicy być nie może.';
-  const st = (k2, v) => h('div', h('dt', k2), h('dd', v));
-  return h('div.stack.experiment',
-    h('p.eyebrow', `„${START.pytanie}”`),
-    h(`div.grid-2`, para('Badana cecha: wypełnił(a) ankietę w ostatnim miesiącu', g, '„tak”'), para('Pytanie kontrolne: urodziny w styczniu–czerwcu', k, 'I półr.')),
-    uwaga ? h('p.notice.warn', uwaga) : h('section.result-card.meng',
-      h('h3', 'Tożsamość Menga na danych z sali'),
-      h('dl.stats', st('udział ochotników f = n/N', pl(g.f, 2)), st('ρ (udział × cecha)', pl(g.rho, 2)), st('σ cechy', pl(g.sigma, 2)), st('ρ · √((N − n)/n) · σ', pkt(g.meng))),
-      h('p', `Wzór daje dokładnie różnicę z wykresu (${pkt(g.blad)}). Dla pytania kontrolnego ρ = ${pl(k.rho, 2)}, więc różnica wynosi ${pkt(k.blad)}`)),
-    uwaga ? null : krzywaMenga(g, { interaktywny: !duzy }),
-    h('p.note', START.wyjasnienie),
-    h('p.note', START.malaGrupa));
-}
-
 const WIDOKI = {
-  start(ctx, opt = {}) {
-    if (odsloniete(ctx.stan, 'start')) return porownanie(ctx, opt);
-    const e = eksperyment(ctx.odp), m = ileOdp(ctx.online);
-    return h('div.center-block',
-      h('p.big-number', `${Object.keys(ctx.odp?.start || {}).length}`), h('p', `osób zdecydowało o krótkiej ankiecie (z ${m} online)`),
-      ctx.stan?.krok2 ? h('p', `Pytanie do wszystkich: ${e.N} odpowiedzi`) : null,
-      h('p.muted', 'Wyniki pokażemy na końcu zajęć.'));
+  start(ctx) {
+    return h('div.center-block', h('p.big-number', `${ileOdp(ctx.online)}`), h('p', 'osób online'));
   },
+
 
   liczby(ctx, { duzy }) {
     const odp = ctx.odp?.liczby || {};
@@ -147,41 +115,38 @@ const WIDOKI = {
           : h('ol.leader', gotowi.map(g => h('li', h('span', g.nick), h('span', `${g.ok}/${EXCEL.arkusze.length}`))))));
   },
 
-  napraw(ctx) {
-    const odp = ctx.odp?.napraw || {};
-    const uid = ctx.stan?.pokaz?.napraw;
-    const wyb = uid && odp[uid];
-    const jawne = odsloniete(ctx.stan, 'napraw');
-    return h('div.stack',
-      wyb ? h('section.result-card.spot',
-        h('h3', `Poprawki: ${ctx.uczestnicy?.[uid]?.nick || 'para'}`),
-        h('div.grid-3', NAPRAW.map(q => h('div.mini',
-          h('p.bad', q.pytanie), h('p.good', wyb[q.id]?.q || '–'), wyb[q.id]?.a ? h('p.muted', wyb[q.id].a) : null))))
-        : h('p.muted', `Wysłane poprawki: ${ileOdp(odp)}. Prowadzący może pokazać wybraną parę na ekranie.`),
-      jawne ? h('div.grid-3', NAPRAW.map(q => h('section.result-card', h('h3', h('span.tag', q.id), ' ', q.diagnoza), h('p.bad', q.pytanie), h('p.good', q.lepiej)))) : null);
-  },
-
   dane(ctx, { duzy }) {
     return wynikiWyboru(ctx, 'dane', DANE.profile, DANE.opcje, x => (x.usun ? 1 : 0), x => x.opis, duzy, DANE.wniosek, x => kartaRespondenta(x));
   },
 
-  kolejnosc(ctx) {
-    const odp = Object.values(ctx.odp?.kolejnosc || {}).filter(a => typeof a?.o === 'string');
-    const n = odp.length;
-    const jawne = odsloniete(ctx.stan, 'kolejnosc');
-    const caleDobrze = odp.filter(a => trafieniaKolejnosci(a.o) === kolejnoscPoprawna.length).length;
-    const tekst = id => KOLEJNOSC.bloki.find(b => b.id === id)?.t;
+  projekt(ctx, { duzy }) {
+    const odp = ctx.odp?.projekt || {};
+    const nick = u => ctx.uczestnicy?.[u]?.nick || '';
+    const st = ctx.stan || {};
+    // 1) jeden projekt na dużym ekranie
+    const wyb = st.pokaz?.projekt;
+    if (wyb && odp[wyb]) return kartaProjektu(odp[wyb], { nick: nick(wyb), duzy });
+    // 2) galeria z głosowaniem
+    const gal = Object.keys(st.galeria || {}).filter(u => odp[u]);
+    if (gal.length) {
+      const glosy = Object.values(ctx.odp?.glosy || {}).filter(g => gal.includes(g?.na));
+      const licz = u => glosy.filter(g => g.na === u).length;
+      const wynik = !!st.galeriaWynik;
+      const max = Math.max(0, ...gal.map(licz));
+      return h('div.stack',
+        h('p.task-lead', wynik ? 'Wyniki głosowania' : `Głosujcie na stronie: który projekt jest najlepszy? Oddane głosy: ${glosy.length}`),
+        h(`div.proj-grid${gal.length > 2 ? '.trzy' : ''}`, gal.map(u => kartaProjektu(odp[u], { nick: nick(u), duzy: duzy ? 'sredni' : false, glosy: wynik ? licz(u) : null, wygrany: wynik && max > 0 && licz(u) === max }))));
+    }
+    // 3) postęp pracy w parach
+    const lista = Object.values(odp);
+    const n = lista.length;
+    const wyslane = lista.filter(v => v?.wyslano).length;
+    const krokiNazwy = ['Temat i cel', 'Dobór próby', '4 pytania', 'Kolejność bloków', 'Narzędzie'];
+    const kroki = krokiNazwy.map((t, i) => ({ label: `${i + 1}. ${t}`, value: lista.filter(v => kompletnosc(v).kroki[i]).length }));
+    const tematy = PROJEKT.tematy.map((t, i) => ({ label: t.t, value: lista.filter(v => v?.temat === i).length }));
     return h('div.grid-2',
-      h('section.result-card',
-        h('h3', `Na właściwym miejscu (${n} odpowiedzi)`),
-        slupki(kolejnoscPoprawna.map((id, i) => ({ label: `${i + 1}. ${jawne ? tekst(id).split(':')[0] : 'pozycja ' + (i + 1)}`, value: odp.filter(a => a.o.split(',')[i] === id).length, hi: jawne })), { max: Math.max(1, n), format: v => fmtProc(v, n) }),
-        h('p.answer', `W całości dobrze: ${fmtProc(caleDobrze, n)}`)),
-      jawne ? h('section.result-card', h('h3', 'Poprawna kolejność'), h('ol', kolejnoscPoprawna.map(id => h('li', tekst(id)))), h('p.note', KOLEJNOSC.why))
-        : h('section.result-card', h('h3', 'Bloki do ułożenia'), h('ul', KOLEJNOSC.poczatek.map(id => h('li', tekst(id))))));
-  },
-
-  narzedzia(ctx, { duzy }) {
-    return wynikiWyboru(ctx, 'narzedzia', NARZEDZIA.sytuacje, NARZEDZIA.opcje, x => x.dobra, x => x.opis, duzy, NARZEDZIA.uwaga);
+      h('section.result-card', h('h3', `Postęp par (${n} rozpoczętych, ${wyslane} wysłanych)`), slupki(kroki, { max: Math.max(1, n), format: v => `${v}` })),
+      h('section.result-card', h('h3', 'Wybrane tematy'), slupki(tematy, { max: Math.max(1, n), format: v => `${v}` })));
   },
 
   ai(ctx, { duzy }) {
@@ -189,23 +154,15 @@ const WIDOKI = {
   },
 
   quiz(ctx, { duzy }) {
-    const q = ctx.stan?.quiz;
-    if (!q || q.faza == null) return h('div.center-block', h('p.big-number', `${QUIZ.length}`), h('p', 'pytań ze wszystkich części prezentacji · gramy indywidualnie'));
-    if (q.faza === 'ranking' || q.faza === 'koniec') return tablicaWynikow(ctx, duzy ? 10 : 8);
-    const pyt = QUIZ[q.idx];
-    const odp = ctx.odp?.quiz?.[quizId(q.idx)] || {};
-    const c = rozklad(odp, v => v?.a, 4), n = c.reduce((a, b) => a + b, 0);
-    const wynik = q.faza === 'wynik';
-    return h('div.quiz-view',
-      h('p.eyebrow', `Pytanie ${q.idx + 1} z ${QUIZ.length}`),
-      h('h3.quiz-q', pyt.q),
-      wynik
-        ? slupki(pyt.a.map((a, i) => ({ label: `${'ABCD'[i]}. ${a}`, value: c[i], hi: i === pyt.ok })), { format: v => fmtProc(v, n) })
-        : h('div.quiz-answers.static', pyt.a.map((a, i) => h(`div.qa.qa${i}`, h('b', 'ABCD'[i]), ' ', a))),
-      h('p.muted', `${n} z ${ileOdp(ctx.online)} odpowiedzi`));
+    // Projektor buduje scenę sam (z animacjami i odliczaniem); tu: podgląd w panelu, bez animacji.
+    return scenaQuizu(ctx, { duzy, anim: false });
   },
 
-  powrot(ctx, opt) { return odsloniete(ctx.stan, 'start') ? porownanie(ctx, opt) : WIDOKI.start(ctx); },
+  powrot(ctx) {
+    return h('div.stack',
+      h('p.task-lead', 'O reprezentatywności decyduje dobór próby, a nie internet ani liczba odpowiedzi.'),
+      h('h3', 'Najlepsze wyniki'), tablicaWynikow(ctx, 10));
+  },
 };
 
 // Wspólny widok zadań typu „wybierz jedną z opcji” dla listy sytuacji
@@ -227,7 +184,7 @@ function wynikiWyboru(ctx, id, lista, opcje, klucz, opis, duzy, wniosek, grafika
 export function tablicaWynikow(ctx, ile = 10) {
   const r = ranking(ctx.uczestnicy, ctx.odp, ctx.stan).slice(0, ile);
   if (!r.length) return h('p.muted', 'Brak uczestników.');
-  return h('ol.leader.big', r.map((x, i) => h(`li${i < 3 ? '.podium' : ''}`, h('span.pos', `${i + 1}`), h('span', x.nick), h('span.pts', `${calk(x.pkt)} pkt`))));
+  return h('ol.leader.big', r.map((x, i) => h(`li${i < 3 ? '.top3' : ''}`, h('span.pos', `${i + 1}`), h('span', x.nick), h('span.pts', `${calk(x.pkt)} pkt`))));
 }
 
 // Wykres kropkowy: wynik każdej symulacji dla sondaży A, B, C na tle prawdy.
@@ -302,15 +259,19 @@ export function opisZadania(id, ctx) {
         h('div.result-card.article', h('p.eyebrow', 'Fikcyjny przykład'), h('p.article-title', FLAGI.naglowek.map(span)), h('p', FLAGI.tresc.map(span))));
     }
     case 'excel': return h('div.stack',
-      h('p.task-lead', 'Plik pobieracie ze strony (Zadanie 7). Żółte komórki uzupełniacie formułami, wyniki wpisujecie na stronie. Pracujecie w parach.'),
+      h('p.task-lead', 'Bonus dla chętnych: plik pobieracie ze strony. Żółte komórki uzupełniacie formułami, wyniki wpisujecie na stronie. Pracujecie w parach.'),
       h('div.grid-3', [['Arkusz 1 · 3 min', 'Paradoks dużych danych'], ['Arkusz 2 · 4 min', 'Dobór kwotowy'], ['Arkusz 3 · 8 min', 'Wagi i efekt schematu'], ['Bonus', 'Czyszczenie danych']]
         .map(([a, b]) => h('div.result-card', h('p.eyebrow', a), h('h3', b)))));
-    case 'napraw': return jawne ? null : h('div.stack',
-      h('p.task-lead', 'W parach popraw trzy pytania na stronie. Doktor pytań podpowiada na bieżąco.'),
-      h('div.grid-3', NAPRAW.map(q => h('div.result-card', h('p.eyebrow', `Pytanie ${q.id}`), h('p.bad', `„${q.pytanie}”`), h('p.muted', q.odp)))));
     case 'dane': return h('p.task-lead', `Zostawić czy usunąć? ${DANE.kontekst}`);
-    case 'kolejnosc': return h('p.task-lead', 'Ułóżcie na stronie pięć bloków ankiety do pracy dyplomowej we właściwej kolejności.');
-    case 'narzedzia': return h('p.task-lead', 'Do każdej sytuacji dobierzcie darmowe narzędzie ze slajdu.');
+    case 'projekt': {
+      const st = ctx.stan || {};
+      if (st.pokaz?.projekt || Object.keys(st.galeria || {}).length) return null;
+      return h('div.stack',
+        h('p.task-lead', 'W parach zaprojektujcie krótką ankietę. Strona prowadzi przez pięć kroków, a doktor pytań sprawdza pytania na bieżąco.'),
+        h('ol.proj-kroki', [['Temat i cel', 'jeden z czterech tematów'], ['Dobór próby', 'i jak opiszecie jego ograniczenia'], ['Cztery pytania', 'nominalne, porządkowe, ilościowe, otwarte'], ['Kolejność bloków', 'od wstępu z RODO do metryczki'], ['Narzędzie i link', 'ustawienia z pokazu']]
+          .map(([t, o], i) => h('li', h('span.proj-kn', String(i + 1)), h('b', t), h('small', o)))),
+        h('div.grid-4.proj-tematy', PROJEKT.tematy.map(t => h('div.result-card', h('p.eyebrow', 'Temat'), h('h3', t.t), h('p.muted', t.opis)))));
+    }
     case 'ai': return h('p.task-lead', 'Pomaga czy szkodzi? Oceńcie pięć sposobów użycia AI w badaniu ankietowym.');
     default: return null;
   }

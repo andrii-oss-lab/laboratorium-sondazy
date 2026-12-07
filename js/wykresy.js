@@ -20,7 +20,7 @@ const mmss = sek => `${Math.floor(sek / 60)}:${String(Math.round(sek % 60)).padS
 const liczba = t => parseFloat(String(t).replace(',', '.'));
 
 /* ───────────── ikony etapów ───────────── */
-const IKONY = { start: 'clip', liczby: 'percent', couper: 'grid', zrodla: 'funnel', dane: 'table', obciazenie: 'target', flagi: 'flag', excel: 'sheet', kolejnosc: 'list', napraw: 'wrench', narzedzia: 'toolbox', ai: 'chip', quiz: 'trophy', powrot: 'chart' };
+const IKONY = { start: 'clip', liczby: 'percent', couper: 'grid', zrodla: 'funnel', dane: 'table', obciazenie: 'target', flagi: 'flag', excel: 'sheet', projekt: 'wrench', ai: 'chip', quiz: 'trophy', powrot: 'chart' };
 export const ikonaEtapu = (id, klasa = '') => h(`span.stage-ico${klasa ? '.' + klasa : ''}`, { 'aria-hidden': 'true' }, ikona(IKONY[id] || 'spark'));
 
 /* ───────────── Zadanie 1: oś 0–100% z prawdziwą wartością ───────────── */
@@ -75,7 +75,7 @@ export function lejekTSE({ przypisania = {} } = {}) {
     h('div.tf-row', kids));
 }
 
-/* ───────────── Zadanie 4: karta danych respondenta ───────────── */
+/* ───────────── Bonus B2: karta danych respondenta ───────────── */
 export function kartaRespondenta(x) {
   const { mediana, prog, test, testOk } = DANE;
   const W = 300, MAX = 900, X = v => 4 + (Math.min(v, MAX) / MAX) * (W - 8);
@@ -131,7 +131,7 @@ export function skalaWyniku(punkty, { prawda = SIM.PRAWDA, od = 0.2, doo = 0.9, 
   }
 }
 
-/* ───────────── Zadanie 5: kto odpowiada w sondażach A, B, C ───────────── */
+/* ───────────── Zadanie 4: kto odpowiada w sondażach A, B, C ───────────── */
 let oczekiwaneCache = null;
 export function skladSondazy({ wynik = true } = {}) {
   oczekiwaneCache = oczekiwaneCache || Object.fromEntries(['A', 'B', 'C'].map(id => [id, SIM.oczekiwane(id)]));
@@ -150,58 +150,7 @@ export function skladSondazy({ wynik = true } = {}) {
       ? h('p.note', `B ma taką samą strukturę wieku jak populacja (kwoty), a mimo to przestrzeliwuje o ${pl((O.B.wynik - SIM.PRAWDA) * 100, 0)} pkt: wewnątrz grup wieku zgłaszają się chętniejsi. A ma 4500 odpowiedzi i ${pl((O.A.wynik - SIM.PRAWDA) * 100, 0)} pkt błędu. C ma tylko ok. ${calk(O.C.n)} odpowiedzi, a po ważeniu jest najbliżej prawdy.`)
       : h('p.sk-lock', ikona('lock'), ' Wynik każdego sondażu na tle prawdy pokażemy po odsłonięciu odpowiedzi.'));
 }
-
-/* ───────────── Eksperyment: krzywa tożsamości Menga ───────────── */
-let rhoWybrane = null; // zapamiętane między przerysowaniami (dane z sali odświeżają widok)
-export function krzywaMenga(g, { interaktywny = true } = {}) {
-  if (!(g?.N > 0 && g.n > 0 && g.n < g.N && g.sigma > 0)) return null;
-  const rhoSali = Math.abs(g.rho);
-  const rhoMax = Math.max(0.6, Math.ceil(rhoSali * 10) / 10);
-  const F0 = 0.1, YMAX = 60;
-  const W = 600, H = 270, L = 50, R = 18, T = 18, B = 44;
-  const X = f => L + ((f - F0) / (1 - F0)) * (W - L - R);
-  const Y = pp => T + (1 - Math.min(pp, YMAX * 1.2) / YMAX) * (H - T - B);
-  const roznica = (rho, f) => rho * Math.sqrt(Math.max(0, 1 - f) / f) * g.sigma * 100;
-  const sciezka = rho => { const pts = []; for (let k = 0; k <= 90; k++) { const f = Math.min(1, F0 + k * 0.01); pts.push(`${X(f).toFixed(1)},${Y(roznica(rho, f)).toFixed(1)}`); } return `M${pts.join('L')}`; };
-  const id = `clip${Math.random().toString(36).slice(2, 8)}`;
-  const wyjscie = h('p.note');
-  const rysuj = rho => {
-    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'viz meng-plot', role: 'img', 'aria-label': `Różnica między ochotnikami a całą salą w zależności od udziału ochotników, dla ρ = ${pl(rho, 2)}. Nasza sala: f = ${pl(g.f, 2)}, różnica ${pl(Math.abs(g.blad) * 100, 1)} pkt proc.` },
-      s('defs', {}, s('clipPath', { id }, s('rect', { x: L, y: T, width: W - L - R, height: H - T - B }))),
-      [0, 10, 20, 30, 40, 50, 60].map(v => [s('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'grid' }), s('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'axis' }, String(v))]),
-      [0.1, 0.25, 0.5, 0.75, 1].map(f => s('text', { x: X(f), y: H - B + 18, 'text-anchor': 'middle', class: 'axis' }, `${Math.round(f * 100)}%`)),
-      s('text', { x: (L + W - R) / 2, y: H - 6, 'text-anchor': 'middle', class: 'axis-title' }, 'jaka część sali wypełniła dobrowolną ankietę (f = n/N)'),
-      s('text', { x: 14, y: (T + H - B) / 2, 'text-anchor': 'middle', transform: `rotate(-90 14 ${(T + H - B) / 2})`, class: 'axis-title' }, 'różnica, pkt proc.'),
-      s('g', { 'clip-path': `url(#${id})` },
-        interaktywny && Math.abs(rho - rhoSali) > 0.005 ? s('path', { d: sciezka(rhoSali), class: 'curve ghost' }) : null,
-        s('path', { d: sciezka(rho), class: 'curve' })),
-      s('circle', { cx: X(Math.max(F0, g.f)), cy: Y(Math.abs(g.blad) * 100), r: 7, class: 'room' }),
-      s('text', { x: X(Math.max(F0, g.f)) + (g.f > 0.7 ? -12 : 12), y: Y(Math.abs(g.blad) * 100) - 10, 'text-anchor': g.f > 0.7 ? 'end' : 'start', class: 'room-lab' }, `nasza sala: ${pl(Math.abs(g.blad) * 100, 1)} pkt`));
-    const p90 = roznica(rho, 0.9), p30 = roznica(rho, 0.3);
-    wyjscie.textContent = rho < 0.005
-      ? 'Przy ρ = 0 (dobór losowy albo chęć udziału niezwiązana z cechą) różnica znika, niezależnie od tego, ile osób odpowie.'
-      : `Przy ρ = ${pl(rho, 2)}: gdyby ankietę wypełniło 30% sali, różnica wynosiłaby ok. ${pl(p30, 0)} pkt, a przy 90% wciąż ok. ${pl(p90, 0)} pkt. Więcej odpowiedzi zmniejsza błąd powoli; zniknie dopiero, gdy ρ = 0.`;
-    return svg;
-  };
-  let rho = interaktywny && rhoWybrane != null ? Math.min(rhoWybrane, rhoMax) : rhoSali;
-  const box = h('div.meng-chart');
-  const wykres = h('div');
-  wykres.append(rysuj(rho));
-  if (!interaktywny) return h('section.result-card.meng-viz', h('h3', 'Jak różnica zależy od liczby ochotników'), wykres, wyjscie);
-  const out = h('output', { for: 'meng-rho' }, pl(rho, 2));
-  const suwak = h('input#meng-rho', { type: 'range', min: 0, max: rhoMax, step: 0.01, value: rho, 'aria-describedby': 'meng-rho-opis', oninput: e => {
-    rho = Number(e.target.value); rhoWybrane = rho; out.textContent = pl(rho, 2);
-    wykres.replaceChildren(rysuj(rho));
-  } });
-  const reset = h('button.btn.small.ghost', { type: 'button', onclick: () => { rho = rhoSali; rhoWybrane = null; suwak.value = rho; out.textContent = pl(rho, 2); wykres.replaceChildren(rysuj(rho)); } }, 'Wartość z naszej sali');
-  box.append(
-    h('div.meng-ctl', h('label', { for: 'meng-rho' }, 'Korelacja chęci udziału z cechą ρ: ', out), suwak, reset),
-    h('p.hint#meng-rho-opis', `W naszej sali ρ = ${pl(g.rho, 2)}. Przesuń suwak: mniejsze ρ to mniejsza samoselekcja.`),
-    wykres, wyjscie);
-  return h('section.result-card.meng-viz', h('h3', 'Jak różnica zależy od liczby ochotników i od ρ'), box);
-}
-
-/* ───────────── Zadanie 7: formuły krok po kroku ───────────── */
+/* ───────────── Bonus B1: formuły krok po kroku ───────────── */
 const zIndeksami = t => {
   const out = []; const re = /_\{([^}]*)\}/g; let last = 0, m;
   while ((m = re.exec(t))) { if (m.index > last) out.push(t.slice(last, m.index)); out.push(h('sub', m[1])); last = re.lastIndex; }

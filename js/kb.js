@@ -21,25 +21,24 @@ const KB = [
   { w: 0.6, k: ['reprezentatyw'], odp: 'Próba jest reprezentatywna, gdy wnioski da się przenieść na populację, a to zależy od sposobu doboru, nie od liczby odpowiedzi. W pracy dyplomowej przy linku w mediach społecznościowych pisz o doborze wygodnym, opisz strukturę próby i porównaj ją z GUS.' },
   { k: ['pytanie podwojne', 'sugerujac', 'przeczen', 'skala', 'nie wiem', 'przedzial', 'naklad'], odp: 'Sześć błędów w pytaniach: sugestia, pytanie podwójne, brak „nie wiem / nie dotyczy”, nakładające się kategorie, niezrównoważona skala, nieostre słowa. Wklej swoje pytanie do zadania 7 lub 8: „Doktor pytań” wskaże problemy na bieżąco.' },
   { k: ['narzedzi', 'google forms', 'microsoft forms', 'limesurvey', 'interankiety', 'typeform', 'surveymonkey'], odp: 'Darmowe narzędzia: Google Forms (prosty, eksport do Arkuszy), Microsoft Forms (konto uczelniane, integracja z Excelem), LimeSurvey (open source, pełna kontrola danych), Interankiety (polskie, limit 50 odpowiedzi miesięcznie), SurveyPlanet, Typeform i SurveyMonkey (plany darmowe z limitami). Limity się zmieniają – sprawdź przed badaniem.' },
+  { k: ['nominaln', 'porzadkow', 'ilosciow', 'likert', 'otwart', 'rodzaj pytan', 'skala pomiar'], odp: 'Skale w ankiecie:\n• nominalna – kategorie bez porządku (np. środek transportu), dodaj „inne”,\n• porządkowa – np. Likert 1–5 od „zdecydowanie się nie zgadzam” do „zdecydowanie się zgadzam”, plus „nie wiem”,\n• ilościowa – liczba albo przedziały bez luk i bez nakładania (0–14, 15–29…),\n• otwarta – bez listy, odpowiedź własnymi słowami; trudniej ją policzyć, ale daje pomysły.' },
   { k: ['dyplom', 'magister', 'licencjat', 'ile odpowiedzi', 'pilotaz', 'cronbach'], odp: 'Do pracy dyplomowej: cel → hipotezy → zmienne → pytania; pilotaż na 10–15 osobach; do 12–15 minut wypełniania; metryczka na końcu. Orientacyjnie 100+ odpowiedzi do testowania hipotez, 150+ do regresji, alfa Cronbacha ≥ 0,70 (reguły praktyczne, nie normy).' },
   { w: 0.3, k: ['excel', 'arkusz', 'zolte', 'żółte', 'plik', 'formul'], odp: 'Uzupełniasz żółte komórki formułami; niebieskie to dane wejściowe. Nazwy funkcji w polskim Excelu są w arkuszu „Instrukcja”: SUMA.ILOCZYNÓW, PIERWIASTEK, JEŻELI, ZAOKR, MEDIANA, LICZ.JEŻELI. Separatorem argumentów jest średnik.' },
 ];
 
 const PODPOWIEDZI = {
-  start: 'Ankieta na start jest dobrowolna. Pytanie do wszystkich otworzą prowadzący za chwilę.',
+  start: 'Na razie nic nie trzeba robić: zadania otwierają się po kolei, gdy prowadzący dojdą do nich na slajdach. Możesz zapytać mnie o pojęcia z prezentacji.',
   liczby: 'Zgadnij przedział i zastanów się, co z tego wynika dla sondaży wyłącznie przez internet.',
   couper: 'Najpierw rozstrzygnij, czy znamy prawdopodobieństwo wyboru każdej osoby. Jeśli nie – typy 1–3; jeśli tak – typy 4–8.',
   zrodla: 'Zadaj sobie pytanie: na którym etapie gubimy ludzi – operat, dobór, odpowiedź czy sama treść odpowiedzi?',
   obciazenie: 'Porównaj sposób doboru, a nie wielkość próby. Potem sprawdź intuicję w symulatorze.',
   flagi: 'Szukaj: kto mógł odpowiedzieć, jak zadano pytanie i czego brakuje w opisie metody.',
   excel: 'Napisz, w którym arkuszu i której komórce utknąłeś. Mogę wyjaśnić formułę krok po kroku.',
-  napraw: 'Sprawdź każde pytanie pod kątem sześciu błędów: sugestia, pytanie podwójne, brak „nie wiem”, nakładające się kategorie, niezrównoważona skala, nieostre słowa.',
+  projekt: 'Idź krokami: cel → dobór (i jak opiszesz jego ograniczenia) → cztery pytania na różnych skalach → kolejność bloków → narzędzie. Przy każdym pytaniu sprawdź sugestię, pytanie podwójne, „nie wiem”, przedziały bez luk i zrównoważoną skalę.',
   dane: 'Przy każdym respondencie sprawdź: czas (próg to 40% mediany), test uwagi, powtarzające się odpowiedzi, duplikaty i odpowiedź otwartą. Szybki nie znaczy od razu zły.',
-  kolejnosc: 'Pomyśl, co respondent musi wiedzieć na początku, co go zniechęca i co lepiej zostawić na koniec.',
-  narzedzia: 'Zwróć uwagę na konto (Google czy Microsoft), na to, gdzie trzymane są dane, i na limity darmowych planów.',
   ai: 'Zapytaj: czy AI pomaga badaczowi, a decyzja i weryfikacja zostają przy człowieku? Czy raczej zastępuje odpowiedzi prawdziwych ludzi?',
   quiz: 'Podczas quizu asystent milczy :)',
-  powrot: 'Porównaj odsetek „tak” wśród ochotników z wynikiem całej sali i pomyśl o ρ: czy chęć wypełnienia ankiety wiąże się z badaną cechą?',
+  powrot: 'Najważniejsze zdanie z zajęć: o reprezentatywności decyduje dobór próby, a nie internet ani liczba odpowiedzi. Wróć do dowolnego zadania z paska u góry, żeby je powtórzyć.',
 };
 
 export function odpowiedzBazy(pytanie, etap) {
