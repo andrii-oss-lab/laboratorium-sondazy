@@ -10,17 +10,13 @@
 // Klucze z firebaseConfig nie są tajne: dostęp chronią reguły bazy
 // (plik database.rules.json) i PIN prowadzącego.
 // ─────────────────────────────────────────────────────────────────────────────
-
-export const FIREBASE = null;
-/* Przykład:
 export const FIREBASE = {
-  apiKey: 'AIza…',
+  apiKey: 'AIzaSyD-ts-JUVsylqyu4C5jdmmv4ssPRTA1e9E',
   authDomain: 'sondaze-lab.firebaseapp.com',
   databaseURL: 'https://sondaze-lab-default-rtdb.europe-west1.firebasedatabase.app',
   projectId: 'sondaze-lab',
-  appId: '1:…:web:…',
+  appId: '1:588318552610:web:f048b0c0a2d229f88e507b',
 };
-*/
 
 // Kod pokoju podpowiadany uczestnikom (można go zmienić w linku: ?pokoj=KOD).
 export const DOMYSLNY_POKOJ = 'MR15';
