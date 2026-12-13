@@ -11,7 +11,7 @@ Wymagania: Python 3.8+ (bez dodatkowych bibliotek) i działająca Ollama z pobra
 
 Użycie:
     python3 asystent/asystent.py --pokoj MR15
-    python3 asystent/asystent.py --pokoj MR15 --model qwen2.5:7b
+    python3 asystent/asystent.py --pokoj MR15 --model qwen2.5:7b   # inny model niż domyślny Bielik
 PIN prowadzącego skrypt pobiera ze zmiennej LAB_PIN albo pyta o niego przy starcie.
 """
 
@@ -35,7 +35,7 @@ KONTEKST = KATALOG / "kontekst.md"
 
 AUTH_URL = os.environ.get("LAB_AUTH_URL", "https://identitytoolkit.googleapis.com/v1")
 TOKEN_URL = os.environ.get("LAB_TOKEN_URL", "https://securetoken.googleapis.com/v1")
-DOMYSLNY_MODEL = os.environ.get("LAB_MODEL", "qwen2.5:7b")
+DOMYSLNY_MODEL = os.environ.get("LAB_MODEL", "SpeakLeash/bielik-11b-v3.0-instruct:Q4_K_M")  # polski model (SpeakLeash, ACK Cyfronet AGH)
 
 
 def log(*a):
@@ -149,18 +149,38 @@ def wybierz_model(base, chciany):
         sys.exit(f"Nie widzę Ollamy pod {base}. Uruchom aplikację Ollama albo `ollama serve` i spróbuj ponownie.")
     if not dostepne:
         sys.exit(f"Ollama nie ma żadnego modelu. Pobierz np.:  ollama pull {DOMYSLNY_MODEL}")
+    c = chciany.lower()  # Ollama może zapisać nazwę małymi literami (np. speakleash/…)
     for nazwa in dostepne:
-        if nazwa == chciany or nazwa == f"{chciany}:latest" or nazwa.split(":")[0] == chciany:
+        n = nazwa.lower()
+        if n == c or n == f"{c}:latest" or n.split(":")[0] == c:
             return nazwa
     log(f"Modelu {chciany} nie ma w Ollamie, używam {dostepne[0]}. Dostępne: {', '.join(dostepne)}")
     return dostepne[0]
 
 
+# Te same opcje przy rozgrzewaniu i odpowiedziach: inna wartość num_ctx przeładowałaby model.
+# keep_alive trzyma model w pamięci przez całe zajęcia (domyślnie Ollama zwalnia go po 5 minutach).
+OPCJE = {"temperature": 0.2, "num_predict": 450, "num_ctx": 8192}
+KEEP_ALIVE = os.environ.get("LAB_KEEP_ALIVE", "3h")
+
+
+def rozgrzej(base, model, system):
+    """Wczytuje instrukcję do pamięci modelu, żeby pierwsza odpowiedź na zajęciach nie czekała."""
+    body = json.dumps({
+        "model": model, "stream": False, "keep_alive": KEEP_ALIVE,
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": "Gotowy?"}],
+        "options": {**OPCJE, "num_predict": 1},
+    }).encode()
+    req = urllib.request.Request(f"{base}/api/chat", data=body, method="POST", headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        r.read()
+
+
 def czat_strumien(base, model, wiadomosci, na_fragment):
     """Wysyła rozmowę do Ollamy i oddaje kolejne fragmenty odpowiedzi."""
     body = json.dumps({
-        "model": model, "messages": wiadomosci, "stream": True,
-        "options": {"temperature": 0.3, "num_predict": 450, "num_ctx": 4096},
+        "model": model, "messages": wiadomosci, "stream": True, "keep_alive": KEEP_ALIVE,
+        "options": OPCJE,
     }).encode()
     req = urllib.request.Request(f"{base}/api/chat", data=body, method="POST", headers={"Content-Type": "application/json"})
     calosc = ""
@@ -190,6 +210,15 @@ class Asystent:
         self.fb, self.pokoj, self.model, self.ollama, self.kontekst = fb, pokoj, model, ollama, kontekst
         self.dziala = True
         self.p = lambda s: f"pokoje/{pokoj}/{s}"
+
+    def instrukcja(self, etap):
+        """Zasady i wiedza, potem bieżące zadanie, a na końcu krótkie przypomnienie zasad."""
+        system = self.kontekst.get("ogolne", "")
+        if etap != "ogolne" and self.kontekst.get(etap):
+            system += f"\n\nBIEŻĄCY ETAP ZAJĘĆ:\n{self.kontekst[etap]}"
+        if self.kontekst.get("przypomnienie"):
+            system += f"\n\n{self.kontekst['przypomnienie']}"
+        return system
 
     def zostan_prowadzacym(self, pin):
         sciezka = f"prowadzacy/{self.pokoj}/{self.fb.uid}"
@@ -227,23 +256,21 @@ class Asystent:
         return sorted((dane or {}).items(), key=lambda kv: (kv[1] or {}).get("t", 0))
 
     def historia(self, uid, bez_id):
-        """Dwie ostatnie wymiany tego uczestnika, żeby model rozumiał „a co dalej?”."""
+        """Ostatnia wymiana tego uczestnika (przycięta), żeby model rozumiał „a co dalej?”, a instrukcja zmieściła się w num_ctx."""
         try:
             wszystko = self.fb.get(self.p("asystent"), {"orderBy": '"uid"', "equalTo": json.dumps(uid)}) or {}
         except BladHTTP:
             return []
         stare = sorted(((k, v) for k, v in wszystko.items() if k != bez_id and v.get("status") == "gotowe" and v.get("odpowiedz")),
-                       key=lambda kv: kv[1].get("t", 0))[-2:]
+                       key=lambda kv: kv[1].get("t", 0))[-1:]
         wynik = []
         for _, v in stare:
-            wynik += [{"role": "user", "content": v.get("tekst", "")}, {"role": "assistant", "content": v.get("odpowiedz", "")}]
+            wynik += [{"role": "user", "content": v.get("tekst", "")[:300]}, {"role": "assistant", "content": v.get("odpowiedz", "")[:800]}]
         return wynik
 
     def odpowiedz(self, id_, pyt):
         etap = pyt.get("etap") or "ogolne"
-        system = self.kontekst.get("ogolne", "")
-        if self.kontekst.get(etap):
-            system += f"\n\nBieżące zadanie na zajęciach:\n{self.kontekst[etap]}"
+        system = self.instrukcja(etap)
         wiadomosci = [{"role": "system", "content": system}] + self.historia(pyt.get("uid"), id_) + \
                      [{"role": "user", "content": str(pyt.get("tekst", ""))[:500]}]
         sciezka = self.p(f"asystent/{id_}")
@@ -319,6 +346,11 @@ def main():
     signal.signal(signal.SIGINT, stop)
     signal.signal(signal.SIGTERM, stop)
 
+    log("Wczytuję instrukcję do modelu (kilkanaście sekund)…")
+    try:
+        rozgrzej(a.ollama, model, asystent.instrukcja("ogolne"))
+    except Exception as e:
+        log("Nie udało się rozgrzać modelu, pierwsza odpowiedź potrwa dłużej:", e)
     threading.Thread(target=asystent.puls, daemon=True).start()
     log(f"Asystent działa: pokój {pokoj}, model {model}. Zatrzymanie: Ctrl+C.")
     asystent.petla(a.odstep)
