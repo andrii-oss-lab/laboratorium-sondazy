@@ -145,6 +145,7 @@ main:focus { outline: none; }
 .stage-head { margin-bottom: 18px; }
 .stage-head h2:focus { outline: none; }
 .meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.meta:empty { display: none; }
 .chip { display: inline-flex; align-items: center; font-size: 13px; padding: 3px 10px; border-radius: 999px; background: #EEF2EF; color: var(--soft); }
 .chip.live { background: var(--amber-bg); color: #6B4500; }
 .stage-foot { color: var(--muted); font-size: 14.5px; margin-top: 6px; min-height: 1.5em; }
@@ -234,13 +235,13 @@ dl.stats dd { margin: 0; font-family: var(--display); font-size: 22px; font-weig
 .article { background: #FFFDF8; border-color: #EFE6D2; }
 .article-title { font-family: var(--display); font-size: 26px; line-height: 1.25; font-weight: 600; }
 .article p { font-size: 18px; line-height: 1.8; }
-.flag { font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 2px dotted var(--line-2); padding: 0 2px; cursor: pointer; border-radius: 4px; line-height: inherit; text-align: left; }
-.flag:hover:not(:disabled) { background: var(--amber-bg); }
+.flag { font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 2px dotted var(--line-2); padding: 0 2px; cursor: pointer; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.flag:hover:not([aria-disabled=true]) { background: var(--amber-bg); }
 .flag[aria-pressed=true] { background: #FFE3A3; border-bottom: 2px solid var(--amber-d); }
 .flag.found { background: var(--mint-2); border-bottom: 2px solid var(--green); }
 .flag.missed { background: transparent; outline: 2px dashed var(--red); outline-offset: 1px; }
 .flag.wrong { background: var(--red-bg); border-bottom-color: var(--red); text-decoration: line-through; text-decoration-color: rgba(179, 38, 30, .5); }
-.flag:disabled { cursor: default; }
+.flag[aria-disabled=true] { cursor: default; }
 .checks { display: flex; flex-wrap: wrap; gap: 8px; }
 fieldset.card { border: 1px solid var(--line); }
 fieldset.card legend { font-weight: 600; padding: 0 6px; }
@@ -590,33 +591,6 @@ fieldset.choices-wrap > legend { font-weight: 600; margin-bottom: 8px; padding: 
   .tf-gap .cm-chips { margin-top: 0; }
 }
 
-/* Zadanie 4: karta danych respondenta */
-.resp { display: grid; gap: 6px; margin: 8px 0 8px; background: #F8FAF9; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
-.resp-row { display: grid; grid-template-columns: 84px minmax(0, 340px) auto; align-items: center; gap: 10px; }
-.resp-k { font-size: 12.5px; color: var(--muted); }
-.resp-v { font: 600 14px var(--font); white-space: nowrap; }
-.resp-v.bad { color: var(--red); }
-.resp-time .track { fill: #E3EAE6; }
-.resp-time .fill { fill: var(--green); }
-.resp-time .fill.fast { fill: var(--red); }
-.resp-time .med { stroke: var(--ink); stroke-width: 1.5; }
-.resp-time .thr { stroke: var(--red); stroke-width: 1.5; stroke-dasharray: 3 3; }
-.resp-time .lab { font-size: 10.5px; fill: var(--soft); }
-.resp-time .thr-lab { fill: var(--red); }
-.resp-wzor .line { fill: none; stroke: var(--green); stroke-width: 1.8; }
-.resp-wzor .line.flat { stroke: var(--red); stroke-width: 2.5; }
-.resp-wzor .pt { fill: #fff; stroke: var(--green); stroke-width: 1.5; }
-.resp-wzor .line.flat ~ .pt { stroke: var(--red); }
-.resp-wzor .test { stroke: #fff; stroke-width: 1.5; }
-.resp-wzor .test.ok { fill: var(--green-d); }
-.resp-wzor .test.bad { fill: var(--red); }
-.resp-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.rtag { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; background: var(--mint); color: var(--green-d); }
-.rtag.bad { background: var(--red-bg); color: var(--red); }
-.resp-quote { margin: 0; padding: 6px 10px; background: #fff; border-left: 3px solid var(--line-2); border-radius: 0 8px 8px 0; font-size: 14px; }
-.resp-quote .resp-k { display: block; }
-.resp-opis { font-size: 13.5px; color: var(--muted); margin: 0 0 10px; }
-@media (max-width: 560px) { .resp-row { grid-template-columns: 1fr auto; } .resp-row .viz { grid-column: 1 / -1; grid-row: 2; } }
 
 /* Zadanie 5 i kalkulator wag: skład próby i wynik na tle prawdy */
 .sklad { display: grid; gap: 10px; container-type: inline-size; }
@@ -664,9 +638,6 @@ fieldset.choices-wrap > legend { font-weight: 600; margin-bottom: 8px; padding: 
 .screen .sk-head, .screen .sk-lab small { font-size: 15px; }
 .screen .stackbar { height: 36px; }
 .screen .stackbar .seg { font-size: 15px; }
-.screen .resp-row { grid-template-columns: 110px minmax(0, 1fr) auto; }
-.screen .resp-k, .screen .rtag { font-size: 15px; }
-.screen .resp-v { font-size: 17px; }
 @media (prefers-reduced-motion: reduce) { .stackbar .seg, .cm-tile { transition: none; } }
 
 /* ───────────── Wariant 2: spokojniejsze komponenty ───────────── */
@@ -705,8 +676,7 @@ p.good { background: var(--ok-bg); }
 .sim-plot .dot { fill-opacity: .6; }
 
 /* mniej ramek w ramkach */
-.card .result-card, .card .resp { border-color: transparent; background: var(--surface-2); }
-.resp { background: var(--surface-2); border-color: transparent; }
+.card .result-card { border-color: transparent; background: var(--surface-2); }
 
 /* panel asystenta: można go zwinąć na komputerze */
 .side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -721,7 +691,7 @@ p.good { background: var(--ok-bg); }
 /* ekran projektora: bardziej jak slajd */
 body.screen { background: #FFFFFF; }
 .screen .result-card { background: var(--surface-2); border-color: transparent; }
-.screen .result-card .resp, .screen .result-card .tse-funnel { background: #FFFFFF; }
+.screen .result-card .tse-funnel { background: #FFFFFF; }
 .screen-view h1 { font-size: clamp(36px, 3.6vw, 60px); }
 .screen .bar-row { font-size: 20px; }
 .screen .bar-value { font-weight: 600; font-size: 22px; }
@@ -936,7 +906,6 @@ button.tile:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
 .proj-warn { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 600; color: #6B4500; background: var(--amber-bg); border-radius: 6px; padding: 1px 6px; }
 .proj-ok { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--green-d); }
 .proj-ok .ico { width: 14px; height: 14px; }
-.proj-link { font-size: 14px; color: var(--green-d); overflow-wrap: anywhere; display: flex; align-items: center; gap: 6px; }
 .proj-glosy { font-size: 15px; }
 .proj-glosy b { font-size: 26px; font-family: var(--display); color: var(--green-d); margin-right: 4px; }
 .proj-card.duzy { max-width: 1100px; margin: 0 auto; padding: 28px 32px; }
@@ -954,12 +923,6 @@ button.tile:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
 .proj-kroki li small { grid-column: 2; color: var(--soft); font-size: 14px; }
 .proj-kn { grid-row: span 2; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--green); color: #fff; font-weight: 600; }
 
-/* Zadania bonusowe w pasku etapów */
-.stepper li.step-sep { display: flex; align-items: center; padding: 0 4px 0 10px; margin-left: 4px; border-left: 1px dashed var(--line-2); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); }
-.step.bonus { border-style: dashed; }
-.step.bonus .step-num { width: auto; min-width: 24px; padding: 0 5px; border-radius: 999px; font-size: 12px; }
-.p-list li.bonus .step-num { width: auto; min-width: 24px; padding: 0 5px; border-radius: 999px; font-size: 12px; }
-.p-list li.bonus:first-of-type, .p-list li:not(.bonus) + li.bonus { border-top: 1px dashed var(--line-2); margin-top: 6px; padding-top: 6px; }
 .chip .ico { margin-right: 4px; width: 14px; height: 14px; }
 .chip.uwagi { background: var(--amber-bg); color: #6B4500; font-weight: 600; }
 .proj-card.sredni .proj-cel { font-size: 20px; }
@@ -970,9 +933,9 @@ button.tile:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
 
 /* Start: jak działa strona i lista zadań */
 .plain-list { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
-.start-list { margin: 0; padding-left: 1.6em; display: grid; gap: 6px; }
-.start-list li::marker { color: var(--green); font-weight: 600; }
-.start-bonus { margin: 14px 0 0; }
+.start-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.start-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.start-nr { color: var(--green); font-weight: 700; text-align: right; }
 
 /* ───────────── UX: komunikaty, przycisk asystenta, pasek etapów ───────────── */
 /* Komunikaty w lewym dolnym rogu, żeby nie zasłaniały treści zadania; na telefonie nad przyciskiem asystenta */
@@ -1028,3 +991,35 @@ button.tile:focus-visible { outline-color: #17231F; }
 .screen .join { justify-content: center; margin: 0 auto; max-width: 1500px; }
 .screen .leader.big li { font-size: 28px; padding: 14px 22px; }
 .screen .leader.big .pos, .screen .leader.big .pts { font-size: 30px; }
+
+/* ───────────── Tekst zawsze w swoich ramkach ───────────── */
+/* Słupki w wąskich kartach (np. 5 kart obok siebie na projektorze 1280 px):
+   etykieta się zawija, pasek zostaje widoczny, wartość nie wychodzi poza kartę. */
+.screen .bars { container-type: inline-size; }
+.bar-label { min-width: 0; overflow-wrap: break-word; }
+@container (max-width: 360px) {
+  .screen .bars .bar-row { grid-template-columns: minmax(0, 1fr) minmax(28px, 26%) auto; column-gap: 8px; font-size: 17px; }
+  .screen .bars .bar-value { font-size: 19px; }
+  .screen .bars .bar-track { height: 16px; }
+}
+/* bardzo wąsko: etykieta i wynik w jednej linii, pasek pod nimi na całą szerokość */
+@container (max-width: 215px) {
+  .screen .bars .bar-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+  .screen .bars .bar-track { grid-column: 1 / -1; grid-row: 2; height: 12px; }
+}
+/* Lejek błędów na ekranie: rozmiar tekstu i odstępów rośnie z szerokością lejka */
+.tf-box b, .tf-box small, .tf-gap b, .tf-gap small { overflow-wrap: break-word; }
+@container (min-width: 701px) {
+  .screen .tf-gap { flex-basis: clamp(100px, 10cqw, 170px); }
+  .screen .tf-gap b { font-size: clamp(14px, 1.4cqw, 18px); }
+  .screen .tf-gap small { font-size: clamp(12px, 1.1cqw, 14.5px); }
+  .screen .tf-box b { font-size: clamp(14px, 1.4cqw, 21px); }
+  .screen .tf-box small { font-size: clamp(12px, 1.1cqw, 15px); }
+}
+/* Mapa Coupera: kafelki nie wypychają długich słów */
+.cm-tile b, .cm-tile small { overflow-wrap: break-word; }
+.screen .cm-tile { font-size: clamp(13px, 1.06vw, 17px); }
+.screen .cm-tile small { font-size: clamp(11.5px, .9vw, 14.5px); }
+/* Podpisy osi przy krawędzi wykresu nie są ucinane */
+.sim-plot, .skala-wyniku { overflow: visible; }
+
