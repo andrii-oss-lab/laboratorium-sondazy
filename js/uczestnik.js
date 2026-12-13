@@ -1,8 +1,8 @@
-// Strona uczestnika: dołączenie, zadania 1–8 i bonus zgodne ze slajdami i asystent AI.
+// Strona uczestnika: dołączenie, zadania 1–8 (z Excelem jako 4b) zgodne ze slajdami i asystent AI.
 
 import { polacz, maFirebase, POKOJ_RE, TS } from './store.js';
 import { DOMYSLNY_POKOJ, ASYSTENT_TIMEOUT_S } from './config.js';
-import { ETAPY, etap, etapLabel, LICZBY, KLASYFIKACJA, ZRODLA, OBCIAZENIE, FLAGI, EXCEL, DANE, KOLEJNOSC, kolejnoscPoprawna, AI_ANKIETA, QUIZ, COUPER, BLEDY, FORMULY, PROJEKT, quizId } from './content.js';
+import { ETAPY, etap, etapLabel, LICZBY, KLASYFIKACJA, ZRODLA, OBCIAZENIE, FLAGI, EXCEL, KOLEJNOSC, kolejnoscPoprawna, AI_ANKIETA, QUIZ, COUPER, BLEDY, FORMULY, PROJEKT, quizId } from './content.js';
 import { h, $, clear, toast, ikona, pl, proc, calk, store as trwaly, kartaStore, debounce } from './ui.js';
 // W trybie demo sesja żyje w karcie (każda karta = osobny uczestnik), w trybie Firebase w przeglądarce.
 const store = maFirebase() ? trwaly : kartaStore;
@@ -10,7 +10,7 @@ import { odsloniete, punkty, ranking, sprawdzExcel, punktyQuiz, trafieniaKolejno
 import { wykresSymulacji } from './widoki.js';
 import { kafelek, pierscien, baner, listaRankingu, podium } from './quiz-ui.js';
 import { diagnozaPytania, kompletnosc, kartaProjektu, tekstBloku } from './projekt-ui.js';
-import { ikonaEtapu, skalaLiczby, mapaCoupera, lejekTSE, kartaRespondenta, skladSondazy, pasekSkladu, skalaWyniku, legendaWieku, formulyKrokPoKroku } from './wykresy.js';
+import { ikonaEtapu, skalaLiczby, mapaCoupera, lejekTSE, skladSondazy, pasekSkladu, skalaWyniku, legendaWieku, formulyKrokPoKroku } from './wykresy.js';
 import { diagnoza, liczbaOstrzezen } from './doctor.js';
 import { odpowiedzBazy } from './kb.js';
 import * as SIM from './sim.js';
@@ -30,9 +30,9 @@ const moje = zad => S.odp?.[zad]?.[uid()];
 const zapisz = (zad, patch) => S.db.update(`odpowiedzi/${zad}/${uid()}`, patch);
 const ustaw = (zad, v) => S.db.set(`odpowiedzi/${zad}/${uid()}`, v);
 const stan = () => (S.solo ? stanSolo() : S.stanLive || {});
-// zadania bonusowe uczestnik odsłania sam (przycisk „Sprawdź” / „Pokaż omówienie”)
-const jawne = (zad, item) => odsloniete(stan(), zad, item) || (!!etap(zad)?.bonus && !!moje(zad)?.pokaz);
-const otwarty = id => S.solo || id === 'start' || !!etap(id)?.bonus || !!stan().otwarte?.[id] || stan().etap === id;
+// odpowiedzi odsłaniają prowadzący; w trybie solo uczestnik odsłania je sam
+const jawne = (zad, item) => odsloniete(stan(), zad, item);
+const otwarty = id => S.solo || id === 'start' || !!stan().otwarte?.[id] || stan().etap === id;
 
 function stanSolo() {
   const m = z => S.odp?.[z]?.[uid()] || {};
@@ -46,7 +46,6 @@ function stanSolo() {
       obciazenie: !!(m('obciazenie').naj && m('obciazenie').min),
       flagi: !!m('flagi').sprawdzone,
       excel: !!m('excel').pokaz,
-      dane: DANE.profile.every(x => m('dane')[x.id] != null),
       ai: AI_ANKIETA.sytuacje.every(x => m('ai')[x.id] != null),
     },
     quiz: S.quizSolo?.quiz, quizStarty: S.quizSolo?.starty,
@@ -140,11 +139,10 @@ function zbudujSzkielet() {
     h('button.btn.small.ghost', { type: 'button', onclick: wyloguj }, S.solo ? 'Zakończ' : 'Zmień'));
   const nav = $('#stepper');
   nav.hidden = false;
-  clear(nav, h('ol', ETAPY.flatMap((e, i) => [
-    e.bonus && !ETAPY[i - 1]?.bonus ? h('li.step-sep', { 'aria-hidden': 'true' }, 'Bonus') : null,
-    h('li', h(`button.step${e.bonus ? '.bonus' : ''}`, {
+  clear(nav, h('ol', ETAPY.map(e =>
+    h('li', h('button.step', {
       type: 'button', dataset: { id: e.id }, title: etapLabel(e.id), onclick: () => idz(e.id),
-    }, e.nr || e.bonus ? h('span.step-num', e.krotko) : null, h('span.step-name', e.skrot)))])),
+    }, e.nr ? h('span.step-num', e.krotko) : null, h('span.step-name', e.skrot))))),
   !S.solo ? h('label.follow', h('input', { type: 'checkbox', checked: S.podazaj, onchange: e => { S.podazaj = e.target.checked; if (S.podazaj && stan().etap) idz(stan().etap); } }), ' Podążaj za prowadzącym') : null);
   zbudujBok();
 }
@@ -223,7 +221,7 @@ function idz(id, { cicho = false } = {}) {
       h('div.stage-head-text',
         h('p.eyebrow', e.czesc),
         tytul,
-        h('p.meta', h('span.chip', e.czas), e.forma ? h('span.chip', e.forma) : null,
+        h('p.meta', e.forma ? h('span.chip', e.forma) : null,
           !S.solo && stan().etap === id ? h('span.chip.live', 'teraz na zajęciach') : null),
         e.cel ? h('p.goal', h('b', 'Po co: '), e.cel) : null)),
     body, stopka));
@@ -278,7 +276,6 @@ const statusStopki = (el, ok, tekstOk, tekstCzeka) => {
 const STAGES = {
   start(body, stopka) {
     const zadania = ETAPY.filter(e => e.nr);
-    const bonusy = ETAPY.filter(e => e.bonus);
     body.append(
       h('p.lead', `Cześć${S.nick ? `, ${S.nick}` : ''}! Wszystkie zadania z prezentacji robisz na tej stronie.`),
       h('section.card', h('h3', 'Jak to działa'),
@@ -287,8 +284,7 @@ const STAGES = {
           h('li', 'Odpowiedzi odsłaniają prowadzący. Za dobre odpowiedzi i za projekt ankiety dostajesz punkty, a na końcu jest ranking.'),
           h('li', 'W panelu „Asystent AI” możesz zapytać o pojęcia z prezentacji.'))),
       h('section.card', h('h3', 'Zadania na dziś'),
-        h('ol.start-list', zadania.map(e => h('li', h('b', e.tytul), h('span.muted', ` · ${e.czas}${e.forma ? ` · ${e.forma}` : ''}`)))),
-        h('p.muted.start-bonus', `Bonus dla chętnych, zawsze otwarty: ${bonusy.map(e => `„${e.tytul}”`).join(' i ')}`)));
+        h('ul.start-list', zadania.map(e => h('li', h('span.start-nr', e.krotko), h('span', h('b', e.tytul), e.forma ? h('span.muted', ` · ${e.forma}`) : null))))));
     return {
       update() {
         statusStopki(stopka, true, S.solo ? 'Wybierz zadanie z paska u góry.' : 'Czekamy na start. Zadanie 1 otworzy się samo.', '');
@@ -455,11 +451,14 @@ const STAGES = {
     const fragment = cz => {
       const id = cz.f || cz.n;
       if (!id) return cz.t;
-      const b = h('button.flag', { type: 'button', 'aria-pressed': 'false', onclick: () => {
+      // span zamiast button: fragment płynie z tekstem i łamie się jak zwykłe słowa (na telefonie też)
+      const klik = () => {
         if (jawne('flagi')) return;
         const m = moje('flagi') || {};
         zapisz('flagi', { [`f/${id}`]: m.f?.[id] ? null : true });
-      } }, cz.t);
+      };
+      const b = h('span.flag', { role: 'button', tabindex: '0', 'aria-pressed': 'false', onclick: klik,
+        onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); klik(); } } }, cz.t);
       spany[id] = b;
       return b;
     };
@@ -482,7 +481,8 @@ const STAGES = {
         for (const [id, b] of Object.entries(spany)) {
           const zazn = !!m.f?.[id];
           b.setAttribute('aria-pressed', String(zazn));
-          b.disabled = j;
+          b.setAttribute('aria-disabled', String(j));
+          b.tabIndex = j ? -1 : 0;
           const flaga = !!FLAGI.flagi[id];
           if (zazn) n++;
           b.classList.toggle('found', j && flaga && zazn);
@@ -512,8 +512,8 @@ const STAGES = {
       h('div.card.download',
         h('div', h('h3', 'Plik do zadania'), h('p', 'Żółte komórki uzupełniacie formułami. Nazwy funkcji polskiego Excela są w arkuszu „Instrukcja”. Pracujcie w parach.')),
         h('a.btn.primary', { href: EXCEL.plik, download: '' }, ikona('download'), ' Pobierz Sondaze_zadanie_studenci.xlsx')),
-      h('p.lead', 'Zgłoś wyniki z arkuszy. Sprawdzimy je od razu; poprawne wartości i wnioski pokażemy w omówieniu.'));
-    const TEMATY = { 'Arkusz 1 · 3 min': 'Paradoks dużych danych', 'Arkusz 2 · 4 min': 'Dobór kwotowy', 'Arkusz 3 · 8 min': 'Wagi i efekt schematu (sondaż o AI, N = 500)', 'Bonus dla szybszych': 'Czyszczenie danych' };
+      h('p.lead', 'Wpisz wyniki z arkuszy. Od razu zobaczysz, czy się zgadzają. Poprawne wartości i wnioski pokażemy w omówieniu, a za każdy dobry wynik dostajesz punkty.'));
+    const TEMATY = { 'Arkusz 1': 'Paradoks dużych danych', 'Arkusz 2': 'Dobór kwotowy', 'Arkusz 3': 'Wagi i efekt schematu (sondaż o AI, N = 500)', 'Arkusz 4 · dla szybszych': 'Czyszczenie danych' };
     const pola = [];
     for (const g of [...new Set(EXCEL.arkusze.map(a => a.g))]) {
       const pozycje = EXCEL.arkusze.filter(a => a.g === g).map(a => {
@@ -530,7 +530,7 @@ const STAGES = {
           h('button.btn.small.ghost', { type: 'button', onclick: () => zapytajAsystenta(`Utknąłem w zadaniu z Excela (${g}: ${temat}). Jak to policzyć krok po kroku?`) }, ikona('chat'), ' Podpowiedź')),
         h('div.sheet-grid', pozycje)));
     }
-    const pokaz = h('button.btn.ghost', { type: 'button', onclick: () => zapisz('excel', { pokaz: true }) }, 'Pokaż omówienie');
+    const pokaz = S.solo ? h('button.btn.ghost', { type: 'button', onclick: () => zapisz('excel', { pokaz: true }) }, 'Pokaż omówienie') : null;
     const kalk = h('div');
     const fx = formulyKrokPoKroku(FORMULY);
     let fxJawne = null;
@@ -557,36 +557,6 @@ const STAGES = {
     };
   },
 
-  dane(body, stopka) {
-    body.append(h('p.lead', 'Sprawdzasz dane z ankiety internetowej. Przy każdej osobie zdecyduj: zostawić odpowiedzi czy usunąć je z analizy.'),
-      h('p.notice', ikona('bulb'), ' ', DANE.kontekst));
-    const karty = DANE.profile.map(x => {
-      const r = radio(`dane-${x.id}`, DANE.opcje, i => zapisz('dane', { [x.id]: i }), { legend: `Respondent ${x.id}`, klasa: 'seg' });
-      const fb = h('div');
-      body.append(h('section.card.question.case.resp-card', h('h3', h('span.tag', x.id), ' Respondent ', x.id), kartaRespondenta(x), h('p.resp-opis', x.opis), r, fb));
-      return { x, r, fb };
-    });
-    const wniosek = h('div');
-    const sprawdzDane = h('button.btn.primary', { type: 'button', onclick: () => zapisz('dane', { pokaz: true }) }, 'Sprawdź');
-    body.append(h('div.actions', sprawdzDane), wniosek);
-    return {
-      update() {
-        const m = moje('dane') || {};
-        const j = jawne('dane');
-        for (const { x, r, fb } of karty) {
-          const dobra = x.usun ? 1 : 0;
-          r.sync(m[x.id] ?? null, { zablokuj: j, dobra: j ? dobra : null });
-          clear(fb);
-          if (j) fb.append(feedback(m[x.id] === dobra, x.usun ? 'Usuń' : 'Zostaw', x.why));
-        }
-        clear(wniosek, j ? feedback(null, 'Wniosek', DANE.wniosek) : null);
-        sprawdzDane.hidden = j;
-        const n = DANE.profile.filter(x => m[x.id] != null).length;
-        statusStopki(stopka, n === DANE.profile.length, j ? 'Porównaj swoje decyzje z kluczem.' : 'Decyzje zapisane. Czekamy na omówienie.', `Zdecydowano: ${n} z ${DANE.profile.length}.`);
-      },
-    };
-  },
-
   projekt(body, stopka) {
     const P = PROJEKT;
     const m0 = () => moje('projekt') || {};
@@ -594,7 +564,7 @@ const STAGES = {
     const deb = {};
     const zapiszTekst = (k, v) => { (deb[k] = deb[k] || debounce(val => zapiszP({ [k]: val }), 500))(v); };
     const krok = (n, tytul, ...kids) => h('section.card.proj-step', h('h3', h('span.tag', String(n)), ' ', tytul), kids);
-    body.append(h('p.lead', 'W parach zaprojektujcie krótką ankietę: pięć kroków, ok. 20 minut. Wszystko zapisuje się samo, a na końcu kliknijcie „Wyślij projekt”. Prowadzący pokażą wybrane projekty na ekranie, a sala zagłosuje na najlepszy.'));
+    body.append(h('p.lead', 'W parach zaprojektujcie krótką ankietę: cztery kroki. Wszystko zapisuje się samo, a na końcu kliknijcie „Wyślij projekt”. Prowadzący pokażą wybrane projekty na ekranie, a sala zagłosuje na najlepszy.'));
 
     // Krok 1: temat i cel
     const cel = h('textarea#proj-cel', { rows: 2, maxLength: 200, placeholder: 'Cel badania: co chcecie sprawdzić?', oninput: e => zapiszTekst('cel', e.target.value) });
@@ -648,25 +618,12 @@ const STAGES = {
     body.append(krok(4, 'Kolejność bloków w ankiecie', h('p.muted', 'Przesuń bloki strzałkami, a potem sprawdź.'), lista,
       h('div.actions', h('button.btn.ghost', { type: 'button', onclick: () => zapiszKolej(true) }, 'Sprawdź kolejność')), fbKolej));
 
-    // Krok 5: narzędzie, ustawienia z pokazu i link
-    const sel = h('select#proj-narz', { onchange: e => zapiszP({ narz: e.target.value === '' ? null : Number(e.target.value) }) },
-      h('option', { value: '' }, 'Wybierz narzędzie…'), P.narzedzia.map((n, i) => h('option', { value: i }, n)));
-    const ust = P.ustawienia.map(u => {
-      const inp = h('input', { type: 'checkbox', onchange: e => zapiszP({ [`ust/${u.id}`]: e.target.checked || null }) });
-      return { u, inp, l: h('label.check', inp, ' ', u.t) };
-    });
-    const link = h('input#proj-link', { type: 'url', maxLength: 200, placeholder: 'https://forms.gle/…', oninput: e => zapiszTekst('link', e.target.value.trim()) });
-    body.append(krok(5, 'Narzędzie i link',
-      h('div.field', h('label', { for: 'proj-narz' }, 'W czym przeklikacie ankietę?'), sel),
-      h('fieldset.choices-wrap', h('legend', 'Ustawienia z pokazu'), h('div.checks', ust.map(x => x.l))),
-      h('div.field', h('label', { for: 'proj-link' }, 'Link do ankiety (jeśli zdążycie)'), link)));
-
     // Wysyłka: zbieramy wartości prosto z formularza, żeby nie zgubić ostatnich znaków
     const blad = h('p.form-error', { role: 'alert', hidden: true });
     const stanWysylki = h('div');
     const wyslij = h('button.btn.primary', { type: 'button', onclick: () => {
       const v = m0();
-      const patch = { cel: cel.value.trim(), pop: pop.value.trim(), opis: opis.value.trim(), link: link.value.trim() };
+      const patch = { cel: cel.value.trim(), pop: pop.value.trim(), opis: opis.value.trim() };
       for (const x of pytania) { patch[`pyt/${x.sk.id}/q`] = x.q.value.trim(); if (x.a) patch[`pyt/${x.sk.id}/a`] = x.a.value.trim(); }
       const braki = [];
       if (v.temat == null) braki.push('temat');
@@ -707,7 +664,7 @@ const STAGES = {
     // Pola tekstowe wypełniamy zapisaną wartością, dopóki uczestnik ich nie dotknie
     // (dane mogą przyjść chwilę po zbudowaniu widoku).
     const dotkniete = new WeakSet();
-    const pola = [[cel, v => v.cel], [pop, v => v.pop], [opis, v => v.opis], [link, v => v.link],
+    const pola = [[cel, v => v.cel], [pop, v => v.pop], [opis, v => v.opis],
       ...pytania.flatMap(x => [[x.q, v => v.pyt?.[x.sk.id]?.q, x], ...(x.a ? [[x.a, v => v.pyt?.[x.sk.id]?.a, x]] : [])])];
     for (const [el] of pola) el.addEventListener('input', () => dotkniete.add(el));
     let kolejWlasna = false;
@@ -728,13 +685,11 @@ const STAGES = {
         const di = P.dobor.findIndex(d => d.id === v.dobor);
         rDobor.sync(di >= 0 ? di : null);
         clear(rada, di >= 0 ? feedback(null, P.dobor[di].t, P.dobor[di].rada) : null);
-        if (document.activeElement !== sel) sel.value = v.narz ?? '';
-        for (const x of ust) x.inp.checked = !!v.ust?.[x.u.id];
         clear(stanWysylki, v.wyslano ? feedback(true, 'Projekt wysłany', 'Możecie go jeszcze poprawić i wysłać ponownie.') : null);
         wyslij.replaceChildren(ikona('send'), v.wyslano ? ' Wyślij ponownie' : ' Wyślij projekt');
         rysujGalerie();
         const k = kompletnosc(v);
-        statusStopki(stopka, k.pelny, `Gotowe kroki: ${k.gotowe} z 5${v.wyslano ? ' · projekt wysłany' : ''}.`, `Gotowe kroki: ${k.gotowe} z 5.`);
+        statusStopki(stopka, k.pelny, `Gotowe kroki: ${k.gotowe} z ${k.kroki.length}${v.wyslano ? ' · projekt wysłany' : ''}.`, `Gotowe kroki: ${k.gotowe} z ${k.kroki.length}.`);
       },
     };
   },

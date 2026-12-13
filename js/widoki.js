@@ -2,12 +2,12 @@
 // panel prowadzącego (podgląd) i uczestnik po odsłonięciu odpowiedzi.
 
 import { h, slupki, pl, proc, calk, ikona, qrSvg, linkUczestnika } from './ui.js';
-import { LICZBY, KLASYFIKACJA, ZRODLA, OBCIAZENIE, FLAGI, EXCEL, DANE, AI_ANKIETA, QUIZ, COUPER, BLEDY, PROJEKT, quizId } from './content.js';
+import { LICZBY, KLASYFIKACJA, ZRODLA, OBCIAZENIE, FLAGI, EXCEL, AI_ANKIETA, QUIZ, COUPER, BLEDY, PROJEKT, quizId } from './content.js';
 import { odsloniete, ranking, rozklad, sprawdzExcel, punktyQuiz } from './wyniki.js';
 import { kartaProjektu, kompletnosc } from './projekt-ui.js';
 import { PRAWDA } from './sim.js';
 import { scenaQuizu } from './quiz-ui.js';
-import { skalaLiczby, mapaCoupera, lejekTSE, kartaRespondenta, skladSondazy } from './wykresy.js';
+import { skalaLiczby, mapaCoupera, lejekTSE, skladSondazy } from './wykresy.js';
 
 const ileOdp = o => Object.keys(o || {}).length;
 const procent = (a, b) => (b ? Math.round((a / b) * 100) : 0);
@@ -115,10 +115,6 @@ const WIDOKI = {
           : h('ol.leader', gotowi.map(g => h('li', h('span', g.nick), h('span', `${g.ok}/${EXCEL.arkusze.length}`))))));
   },
 
-  dane(ctx, { duzy }) {
-    return wynikiWyboru(ctx, 'dane', DANE.profile, DANE.opcje, x => (x.usun ? 1 : 0), x => x.opis, duzy, DANE.wniosek, x => kartaRespondenta(x));
-  },
-
   projekt(ctx, { duzy }) {
     const odp = ctx.odp?.projekt || {};
     const nick = u => ctx.uczestnicy?.[u]?.nick || '';
@@ -141,7 +137,7 @@ const WIDOKI = {
     const lista = Object.values(odp);
     const n = lista.length;
     const wyslane = lista.filter(v => v?.wyslano).length;
-    const krokiNazwy = ['Temat i cel', 'Dobór próby', '4 pytania', 'Kolejność bloków', 'Narzędzie'];
+    const krokiNazwy = ['Temat i cel', 'Dobór próby', '4 pytania', 'Kolejność bloków'];
     const kroki = krokiNazwy.map((t, i) => ({ label: `${i + 1}. ${t}`, value: lista.filter(v => kompletnosc(v).kroki[i]).length }));
     const tematy = PROJEKT.tematy.map((t, i) => ({ label: t.t, value: lista.filter(v => v?.temat === i).length }));
     return h('div.grid-2',
@@ -259,16 +255,15 @@ export function opisZadania(id, ctx) {
         h('div.result-card.article', h('p.eyebrow', 'Fikcyjny przykład'), h('p.article-title', FLAGI.naglowek.map(span)), h('p', FLAGI.tresc.map(span))));
     }
     case 'excel': return h('div.stack',
-      h('p.task-lead', 'Bonus dla chętnych: plik pobieracie ze strony. Żółte komórki uzupełniacie formułami, wyniki wpisujecie na stronie. Pracujecie w parach.'),
-      h('div.grid-3', [['Arkusz 1 · 3 min', 'Paradoks dużych danych'], ['Arkusz 2 · 4 min', 'Dobór kwotowy'], ['Arkusz 3 · 8 min', 'Wagi i efekt schematu'], ['Bonus', 'Czyszczenie danych']]
+      h('p.task-lead', 'Plik pobieracie ze strony. Żółte komórki uzupełniacie formułami, a wyniki wpisujecie na stronie i od razu widzicie, czy się zgadzają. Pracujecie w parach.'),
+      h('div.grid-3', [['Arkusz 1', 'Paradoks dużych danych'], ['Arkusz 2', 'Dobór kwotowy'], ['Arkusz 3', 'Wagi i efekt schematu'], ['Arkusz 4 · dla szybszych', 'Czyszczenie danych']]
         .map(([a, b]) => h('div.result-card', h('p.eyebrow', a), h('h3', b)))));
-    case 'dane': return h('p.task-lead', `Zostawić czy usunąć? ${DANE.kontekst}`);
     case 'projekt': {
       const st = ctx.stan || {};
       if (st.pokaz?.projekt || Object.keys(st.galeria || {}).length) return null;
       return h('div.stack',
-        h('p.task-lead', 'W parach zaprojektujcie krótką ankietę. Strona prowadzi przez pięć kroków, a doktor pytań sprawdza pytania na bieżąco.'),
-        h('ol.proj-kroki', [['Temat i cel', 'jeden z czterech tematów'], ['Dobór próby', 'i jak opiszecie jego ograniczenia'], ['Cztery pytania', 'nominalne, porządkowe, ilościowe, otwarte'], ['Kolejność bloków', 'od wstępu z RODO do metryczki'], ['Narzędzie i link', 'ustawienia z pokazu']]
+        h('p.task-lead', 'W parach zaprojektujcie krótką ankietę. Strona prowadzi przez cztery kroki, a doktor pytań sprawdza pytania na bieżąco.'),
+        h('ol.proj-kroki', [['Temat i cel', 'jeden z czterech tematów'], ['Dobór próby', 'i jak opiszecie jego ograniczenia'], ['Cztery pytania', 'nominalne, porządkowe, ilościowe, otwarte'], ['Kolejność bloków', 'od wstępu z RODO do metryczki']]
           .map(([t, o], i) => h('li', h('span.proj-kn', String(i + 1)), h('b', t), h('small', o)))),
         h('div.grid-4.proj-tematy', PROJEKT.tematy.map(t => h('div.result-card', h('p.eyebrow', 'Temat'), h('h3', t.t), h('p.muted', t.opis)))));
     }

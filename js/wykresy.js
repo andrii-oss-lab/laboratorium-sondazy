@@ -2,7 +2,7 @@
 // Wszystko rysujemy jako SVG albo HTML (bez bibliotek); każdy wykres ma opis dla czytnika ekranu.
 
 import { h, clear, pl, proc, calk, ikona } from './ui.js';
-import { LICZBY, COUPER, TSE, DANE } from './content.js';
+import { LICZBY, COUPER, TSE } from './content.js';
 import * as SIM from './sim.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -75,36 +75,6 @@ export function lejekTSE({ przypisania = {} } = {}) {
     h('div.tf-row', kids));
 }
 
-/* ───────────── Bonus B2: karta danych respondenta ───────────── */
-export function kartaRespondenta(x) {
-  const { mediana, prog, test, testOk } = DANE;
-  const W = 300, MAX = 900, X = v => 4 + (Math.min(v, MAX) / MAX) * (W - 8);
-  const szybki = x.czas < prog * mediana;
-  const czas = s('svg', { viewBox: `0 0 ${W} 40`, class: 'viz resp-time', role: 'img', 'aria-label': `Czas wypełniania ${mmss(x.czas)}; mediana ${mmss(mediana)}, próg ${Math.round(prog * 100)}% mediany ${mmss(prog * mediana)}` },
-    s('rect', { x: 4, y: 18, width: W - 8, height: 12, rx: 6, class: 'track' }),
-    s('rect', { x: 4, y: 18, width: Math.max(6, X(x.czas) - 4), height: 12, rx: 6, class: `fill${szybki ? ' fast' : ''}` }),
-    s('line', { x1: X(prog * mediana), x2: X(prog * mediana), y1: 13, y2: 35, class: 'thr' }),
-    s('text', { x: X(prog * mediana), y: 10, 'text-anchor': 'middle', class: 'lab thr-lab' }, `próg ${mmss(prog * mediana)}`),
-    s('line', { x1: X(mediana), x2: X(mediana), y1: 13, y2: 35, class: 'med' }),
-    s('text', { x: X(mediana), y: 10, 'text-anchor': 'middle', class: 'lab' }, `mediana ${mmss(mediana)}`));
-  const P = 300, px = i => 12 + i * ((P - 24) / 19), py = v => 50 - (v - 1) * 10;
-  const takieSame = x.wzor.every(v => v === x.wzor[0]);
-  const zdany = x.wzor[test] === testOk;
-  const wzor = s('svg', { viewBox: `0 0 ${P} 60`, class: 'viz resp-wzor', role: 'img', 'aria-label': `20 odpowiedzi na skali 1–5: ${takieSame ? `wszystkie takie same (${x.wzor[0]})` : 'zróżnicowane'}; pytanie kontrolne ${zdany ? 'zaliczone' : 'niezaliczone'}` },
-    [1, 3, 5].map(v => s('line', { x1: 8, x2: P - 8, y1: py(v), y2: py(v), class: 'grid' })),
-    s('text', { x: 0, y: py(5) + 4, class: 'axis' }, '5'), s('text', { x: 0, y: py(1) + 4, class: 'axis' }, '1'),
-    s('polyline', { points: x.wzor.map((v, i) => `${px(i)},${py(v)}`).join(' '), class: `line${takieSame ? ' flat' : ''}` }),
-    x.wzor.map((v, i) => i === test ? null : s('circle', { cx: px(i), cy: py(v), r: 2.8, class: 'pt' })),
-    s('rect', { x: px(test) - 5, y: py(x.wzor[test]) - 5, width: 10, height: 10, rx: 2, transform: `rotate(45 ${px(test)} ${py(x.wzor[test])})`, class: `test ${zdany ? 'ok' : 'bad'}` }));
-  return h('div.resp',
-    h('div.resp-row', h('span.resp-k', 'Czas'), czas, h(`span.resp-v${szybki ? '.bad' : ''}`, mmss(x.czas))),
-    h('div.resp-row', h('span.resp-k', 'Odpowiedzi'), wzor, h('span.resp-v', takieSame ? 'same „3”' : 'różne')),
-    h('div.resp-tags',
-      h(`span.rtag${zdany ? '.ok' : '.bad'}`, ikona(zdany ? 'check' : 'x'), zdany ? ' test uwagi (◆) zaliczony' : ' test uwagi (◆) niezaliczony'),
-      x.duplikat ? h('span.rtag.bad', ikona('x'), ` to samo urządzenie i odpowiedzi co ${x.duplikat}, 40 s później`) : null),
-    x.otwarte ? h('blockquote.resp-quote', h('span.resp-k', 'Pytanie otwarte'), `„${x.otwarte}”`) : null);
-}
-
 /* ───────────── wspólne: pasek składu i skala wyniku ───────────── */
 export function pasekSkladu(udzialy, { etykiety = SIM.WIEK } = {}) {
   return h('div.stackbar', { role: 'img', 'aria-label': udzialy.map((u, i) => `${etykiety[i]}: ${Math.round(u * 100)}%`).join(', ') },
@@ -114,7 +84,7 @@ export const legendaWieku = () => h('p.legend.age-legend', SIM.WIEK.map((w, i) =
 
 // punkty: [{ v, klasa: 'raw'|'final', etykieta }]; prawda w ułamku
 export function skalaWyniku(punkty, { prawda = SIM.PRAWDA, od = 0.2, doo = 0.9, szer = 280, etykiety = true } = {}) {
-  const L = 8, R = 8, X = v => L + ((Math.min(doo, Math.max(od, v)) - od) / (doo - od)) * (szer - L - R);
+  const L = 16, R = 16, X = v => L + ((Math.min(doo, Math.max(od, v)) - od) / (doo - od)) * (szer - L - R);
   const opis = punkty.map(p => `${p.etykieta} ${proc(p.v)}`).join(', ');
   const svg = s('svg', { viewBox: `0 0 ${szer} 44`, class: 'viz skala-wyniku', role: 'img', 'aria-label': `${opis}${opis ? '; ' : ''}prawda ${proc(prawda)}` },
     s('line', { x1: L, x2: szer - R, y1: 24, y2: 24, class: 'axisline' }),
@@ -150,7 +120,7 @@ export function skladSondazy({ wynik = true } = {}) {
       ? h('p.note', `B ma taką samą strukturę wieku jak populacja (kwoty), a mimo to przestrzeliwuje o ${pl((O.B.wynik - SIM.PRAWDA) * 100, 0)} pkt: wewnątrz grup wieku zgłaszają się chętniejsi. A ma 4500 odpowiedzi i ${pl((O.A.wynik - SIM.PRAWDA) * 100, 0)} pkt błędu. C ma tylko ok. ${calk(O.C.n)} odpowiedzi, a po ważeniu jest najbliżej prawdy.`)
       : h('p.sk-lock', ikona('lock'), ' Wynik każdego sondażu na tle prawdy pokażemy po odsłonięciu odpowiedzi.'));
 }
-/* ───────────── Bonus B1: formuły krok po kroku ───────────── */
+/* ───────────── Zadanie 4b: formuły krok po kroku ───────────── */
 const zIndeksami = t => {
   const out = []; const re = /_\{([^}]*)\}/g; let last = 0, m;
   while ((m = re.exec(t))) { if (m.index > last) out.push(t.slice(last, m.index)); out.push(h('sub', m[1])); last = re.lastIndex; }

@@ -1,5 +1,5 @@
 // Zadanie 6 „Zaprojektuj ankietę”: wspólne elementy dla uczestnika, ekranu i panelu.
-// Projekt w bazie: { temat, cel, pop, dobor, opis, pyt: { nom|por|licz|otw: { q, a } }, kolej, narz, ust, link, wyslano }
+// Projekt w bazie: { temat, cel, pop, dobor, opis, pyt: { nom|por|licz|otw: { q, a } }, kolej, wyslano }
 
 import { h, ikona } from './ui.js';
 import { PROJEKT, KOLEJNOSC, kolejnoscPoprawna } from './content.js';
@@ -48,7 +48,6 @@ export function kompletnosc(v = {}) {
     !!v.dobor,
     pytan === 4,
     typeof v.kolej === 'string',
-    v.narz != null,
   ];
   return { pytan, kroki, gotowe: kroki.filter(Boolean).length, pelny: v.temat != null && !!v.dobor && pytan === 4 };
 }
@@ -80,9 +79,7 @@ export function kartaProjektu(v = {}, { nick = '', duzy = false, glosy = null, w
         w ? h('span.proj-warn', `${w} ${w === 1 ? 'uwaga' : 'uwagi'}`) : h('span.proj-ok', ikona('check'), ' ok'));
     })),
     h('p.proj-meta',
-      h('b', 'Kolejność bloków: '), `${tr} z ${kolejnoscPoprawna.length} na miejscu`,
-      ' · ', h('b', 'Narzędzie: '), v.narz != null ? PROJEKT.narzedzia[v.narz] : '–'),
-    v.link ? h('p.proj-link', ikona('send'), ' ', v.link) : null,
+      h('b', 'Kolejność bloków: '), `${tr} z ${kolejnoscPoprawna.length} na miejscu`),
     glosy != null ? h('p.proj-glosy', h('b', String(glosy)), ` ${glosy === 1 ? 'głos' : glosy % 10 >= 2 && glosy % 10 <= 4 && (glosy % 100 < 10 || glosy % 100 >= 20) ? 'głosy' : 'głosów'}`) : null,
     akcja);
 }

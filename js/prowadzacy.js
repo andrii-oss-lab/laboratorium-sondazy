@@ -20,11 +20,10 @@ const NOTATKI = {
   zrodla: 'Czytamy po kolei, sala odpowiada, odsłaniamy. 1 pokrycie, 2 dobór, 3 braki odpowiedzi, 4 i 5 pomiar.',
   obciazenie: 'Głosowanie, potem odsłonięcie A → B → C. Następnie wszyscy klikają „Przeprowadź trzy sondaże”: na ekranie widać kropki całej sali. A trafia zawsze w to samo, ale złe miejsce.',
   flagi: '90 sekund na szukanie. Zbieramy pomysły z sali, potem odsłaniamy flagi. Bonus: populacja w nagłówku, brak struktury próby, brak marginesu błędu.',
-  projekt: 'Główne zadanie (Osoba 4), slajd 23, po slajdach „Narzędzia”, „Etapy” i „Najczęstsze błędy” (20–22). Pary mają 20–25 minut na pięć kroków. Na ekranie widać postęp i tematy. Chodzimy po sali i pomagamy. Ok. 5 minut przed końcem wybierz 3–4 wysłane projekty: „Pokaż na ekranie” omawia jeden, „Do galerii” zbiera kilka. Sala od razu głosuje na stronie (minuta), potem „Pokaż wyniki głosowania”. Najlepszy projekt dostaje +200 pkt.',
+  projekt: 'Główne zadanie, slajd 23, po slajdach „Narzędzia”, „Etapy” i „Najczęstsze błędy” (20–22). Pary mają ok. 15 minut na cztery kroki. Na ekranie widać postęp i tematy. Chodzimy po sali i pomagamy. Ok. 5 minut przed końcem wybierz 3–4 wysłane projekty: „Pokaż na ekranie” omawia jeden, „Do galerii” zbiera kilka. Sala od razu głosuje na stronie (minuta), potem „Pokaż wyniki głosowania”. Najlepszy projekt dostaje +200 pkt.',
   ai: 'Po slajdzie „AI w sondażach”. 90 sekund. Pomaga: pretest pytań, kodowanie odpowiedzi otwartych z kontrolą, tłumaczenie z przeglądem (TRAPD w ESS). Szkodzi: syntetyczni respondenci i odpowiedzi wklejane z czatu.',
   quiz: 'Osiem pytań bez limitu graczy: cztery z teorii i cztery „co jest źle w tym pytaniu”. Po każdym krótko komentujemy, zwłaszcza wagę 2,67 i błędy w pytaniach.',
-  excel: 'Bonus, zawsze otwarty: pary mogą go robić w domu albo jeśli skończą wcześniej. Na zajęciach go nie omawiamy. Przycisk tylko odsłania omówienie wszystkim naraz, jeśli zostanie czas.',
-  dane: 'Bonus, zawsze otwarty. A, D i E usuwamy (speeder, bot, duplikat), B, C i F zostają – C jest szybki, ale powyżej progu 40% mediany. Przycisk odsłania odpowiedź wszystkim naraz.',
+  excel: 'Po zadaniu 4 (slajd 16). Pary pobierają plik ze strony. Jedna osoba z nas rozwiązuje arkusze w Excelu na projektorze, a sala liczy razem i wpisuje wyniki na stronie (od razu widać, czy się zgadzają). Na ekranie aplikacji widać, które pary mają najwięcej dobrych wyników. Na koniec kliknij „Wyniki i omówienie”: wszyscy widzą poprawne wartości i wnioski, a za każdy dobry wynik jest 50 pkt.',
   powrot: 'Slajd „Podsumowanie”: ekran pokazuje ranking i najważniejsze zdanie z zajęć. Po zajęciach: Eksport wyników i Wyczyść pokój.',
 };
 
@@ -148,12 +147,12 @@ function renderEtapy() {
     h('ol.p-list', ETAPY.map(e => {
       const cur = aktualny() === e.id;
       const otw = !!P.stan?.otwarte?.[e.id];
-      return h(`li${cur ? '.current' : ''}${e.bonus ? '.bonus' : ''}`,
+      return h(`li${cur ? '.current' : ''}`,
         h('button.p-stage', { type: 'button', id: `p-st-${e.id}`, 'aria-current': cur ? 'step' : null, onclick: () => otworz(e.id) },
-          h('span.step-num', e.nr || e.bonus ? e.krotko : '•'),
+          h('span.step-num', e.nr ? e.krotko : '•'),
           h('span.p-stage-name', e.tytul),
           h('span.p-count', { title: 'Liczba odpowiedzi' }, `${liczbaOdp(e.id)}`)),
-        h('span.p-flags', e.bonus ? 'bonus · zawsze otwarte' : otw ? 'otwarte' : 'zamknięte', odsloniete(P.stan, e.id) ? ' · odsłonięte' : ''));
+        h('span.p-flags', otw ? 'otwarte' : 'zamknięte', odsloniete(P.stan, e.id) ? ' · odsłonięte' : ''));
     })),
     h('p.small.muted', 'Kliknięcie etapu otwiera go uczestnikom i przełącza ich widok (jeśli „Podążaj za prowadzącym” jest włączone).'));
 }
@@ -167,10 +166,9 @@ function renderGlowny() {
   const e = etap(id);
   const prev = box.querySelector('.p-preview-body');
   const scroll = prev?.scrollTop;
-  // szybkie przejście do poprzedniego i następnego etapu (bez zadań bonusowych)
-  const glowne = ETAPY.filter(x => !x.bonus);
-  const i = glowne.findIndex(x => x.id === id);
-  const wstecz = i > 0 ? glowne[i - 1] : null, dalej = i >= 0 && i < glowne.length - 1 ? glowne[i + 1] : null;
+  // szybkie przejście do poprzedniego i następnego etapu
+  const i = ETAPY.findIndex(x => x.id === id);
+  const wstecz = i > 0 ? ETAPY[i - 1] : null, dalej = i >= 0 && i < ETAPY.length - 1 ? ETAPY[i + 1] : null;
   const nazwa = x => (x.nr ? `Zadanie ${x.nr}` : x.skrot);
   clear(box,
     h('header.p-head',
@@ -215,13 +213,13 @@ function sterowanie(id) {
           const temat = PROJEKT.tematy[v?.temat]?.t;
           return h('li',
             h('b', P.uczestnicy?.[uid]?.nick || '?'), ' ',
-            h('span.muted', `${temat || 'bez tematu'} · kroki ${k.gotowe}/5${w ? ` · uwagi: ${w}` : ''}`), ' ',
+            h('span.muted', `${temat || 'bez tematu'} · kroki ${k.gotowe}/${k.kroki.length}${w ? ` · uwagi: ${w}` : ''}`), ' ',
             v?.wyslano ? h('span.chip.ok', 'wysłany') : null,
             h('button.btn.small.ghost', { type: 'button', 'aria-pressed': String(st.pokaz?.projekt === uid), onclick: () => P.db.set('stan/pokaz/projekt', st.pokaz?.projekt === uid ? null : uid) }, st.pokaz?.projekt === uid ? 'Na ekranie' : 'Pokaż na ekranie'),
             h(`button.btn.small.${gal[uid] ? 'primary' : 'ghost'}`, { type: 'button', 'aria-pressed': String(!!gal[uid]), onclick: () => P.db.set(`stan/galeria/${uid}`, gal[uid] ? null : true) }, gal[uid] ? 'W galerii' : 'Do galerii'));
         })) : h('p.muted', 'Pary jeszcze nic nie zapisały.')];
     }
-    case 'dane': case 'ai': return h('div.actions', przyciskOdslon(id, 'Odpowiedź'));
+    case 'ai': return h('div.actions', przyciskOdslon(id, 'Odpowiedź'));
     case 'quiz': return sterowanieQuizu();
     default: return null;
   }

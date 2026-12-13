@@ -1,5 +1,5 @@
 // Treść wszystkich zadań w jednym miejscu. Kolejność, numery i odpowiedzi
-// są takie same jak na slajdach prezentacji (Zadania 1–8 i bonus dla chętnych).
+// są takie same jak na slajdach prezentacji (Zadania 1–8). Excel to zadanie 4b: robimy je na zajęciach po zadaniu 4.
 
 export const ETAPY = [
   { id: 'start', skrot: 'Start', krotko: 'Start', tytul: 'Witaj na zajęciach', czesc: 'Start', czas: '1 min',
@@ -12,24 +12,21 @@ export const ETAPY = [
     cel: 'Rozpoznać, na którym etapie badania gubimy populację: pokrycie, dobór, braki odpowiedzi czy pomiar.' },
   { id: 'obciazenie', skrot: 'Obciążenie', nr: 4, krotko: '4', tytul: 'Który sondaż jest najbardziej obciążony?', czesc: 'Część 4 · Metody poprawy', czas: '3 min + symulacja',
     cel: 'Sprawdzić w symulatorze, że o obciążeniu decyduje sposób doboru, a nie wielkość próby.' },
+  { id: 'excel', skrot: 'Excel', nr: '4b', krotko: '4b', tytul: 'Uratuj sondaż (Excel)', czesc: 'Część 4 · Metody poprawy', czas: 'ok. 15 min', forma: 'w parach',
+    cel: 'Policzyć samemu: wartość dużej próby (wzór Menga), kwoty, wagi, deff i wpływ czyszczenia danych.' },
   { id: 'flagi', skrot: 'Flagi', nr: 5, krotko: '5', tytul: 'Czerwone flagi', czesc: 'Część 5 · Przykładowe badanie', czas: '2 min',
     cel: 'Przeczytać doniesienie o sondażu jak metodolog: kto odpowiadał, jak zadano pytanie, czego brakuje.' },
-  { id: 'projekt', skrot: 'Projekt ankiety', nr: 6, krotko: '6', tytul: 'Zaprojektuj ankietę', czesc: 'Część 6 · Projekt ankiety (główne zadanie)', czas: '20–25 min', forma: 'w parach',
-    cel: 'Przejść całą drogę od celu do gotowej ankiety: dobór próby, pytania na różnych skalach, kolejność i narzędzie.' },
+  { id: 'projekt', skrot: 'Projekt ankiety', nr: 6, krotko: '6', tytul: 'Zaprojektuj ankietę', czesc: 'Część 6 · Projekt ankiety (główne zadanie)', czas: 'ok. 15 min', forma: 'w parach',
+    cel: 'Przejść drogę od celu do gotowej ankiety: dobór próby, pytania na różnych skalach i kolejność bloków.' },
   { id: 'ai', skrot: 'AI', nr: 7, krotko: '7', tytul: 'AI w ankiecie: pomaga czy szkodzi?', czesc: 'Część 7 · Extra: AI w sondażach', czas: '90 s',
     cel: 'Odróżnić rozsądne użycie AI w badaniu od takiego, które psuje dane.' },
   { id: 'quiz', skrot: 'Quiz', nr: 8, krotko: '8', tytul: 'Quiz', czesc: 'Część 8 · Quiz i podsumowanie', czas: '6 min',
     cel: 'Powtórzyć najważniejsze pojęcia i wyłapać błędy w pytaniach ankietowych.' },
   { id: 'powrot', skrot: 'Koniec', krotko: 'Koniec', tytul: 'Koniec: Twój wynik i najważniejszy wniosek', czesc: 'Część 8 · Podsumowanie', czas: '2 min',
     cel: 'Zobaczyć ranking i zapamiętać jedno zdanie z zajęć.' },
-  // Bonus: zawsze otwarte, dla chętnych i do domu (poza czasem zajęć)
-  { id: 'excel', bonus: true, skrot: 'Excel', krotko: 'B1', tytul: 'Uratuj sondaż (Excel)', czesc: 'Bonus · dla chętnych i do domu', czas: 'ok. 18 min', forma: 'w parach',
-    cel: 'Policzyć samemu: wartość dużej próby (wzór Menga), kwoty, wagi, deff i wpływ czyszczenia danych.' },
-  { id: 'dane', bonus: true, skrot: 'Czyszczenie', krotko: 'B2', tytul: 'Kogo usunąć z danych?', czesc: 'Bonus · dla chętnych', czas: '2 min',
-    cel: 'Odróżnić odpowiedzi niskiej jakości (speeder, bot, duplikat) od zwykłego, choć szybkiego respondenta.' },
 ];
 export const etap = id => ETAPY.find(e => e.id === id);
-export const etapLabel = id => { const e = etap(id); return e ? (e.nr ? `Zadanie ${e.nr} · ${e.tytul}` : e.bonus ? `Bonus · ${e.tytul}` : e.tytul) : ''; };
+export const etapLabel = id => { const e = etap(id); return e ? (e.nr ? `Zadanie ${e.nr} · ${e.tytul}` : e.tytul) : ''; };
 
 /* ---------- Zadanie 1: Zgadnij liczbę ---------- */
 export const LICZBY = {
@@ -145,21 +142,21 @@ export const FLAGI = {
   podsumowanie: 'Flaga 5: brak terminu, zleceniodawcy i informacji o ważeniu. Margines błędu i tak nie miałby sensu przy samoselekcji.',
 };
 
-/* ---------- Bonus B1: Excel „Uratuj sondaż” ---------- */
+/* ---------- Zadanie 4b: Excel „Uratuj sondaż” ---------- */
 export const EXCEL = {
   plik: 'materialy/Sondaze_zadanie_studenci.xlsx',
   arkusze: [
-    { id: 'a1', g: 'Arkusz 1 · 3 min', nazwa: 'Arkusz 1 · 3 min', temat: 'Paradoks dużych danych', pytanie: 'Ile „wart” jest milion odpowiedzi, gdy ρ = 0,005 i N = 30 mln? (n efektywne)', wynik: 1379, tol: 15, fmt: 'liczba', wyjasnienie: 'n efektywne = f/(1−f)/ρ², gdzie f = n/N. Przy ρ = 0,05 zostaje już tylko około 14 osób.' },
-    { id: 'a2', g: 'Arkusz 2 · 4 min', nazwa: 'Arkusz 2 · 4 min', temat: 'Dobór kwotowy', pytanie: 'Ilu ankiet brakuje łącznie do wypełnienia kwot (n = 1000)?', wynik: 331, tol: 0, fmt: 'liczba', wyjasnienie: 'Najwolniej zapełniają się kwoty osób 55+: mężczyźni 29%, kobiety 32% po trzech dniach.' },
-    { id: 'a3w', g: 'Arkusz 3 · 8 min', nazwa: 'Arkusz 3 · 8 min', temat: 'Wynik ważony', pytanie: 'Odsetek „tak” po ważeniu (w %)', wynik: 39.3, tol: 0.15, fmt: 'proc', wyjasnienie: 'Bez wag 53,0%, po ważeniu 39,3%. Dla porównania GUS: 39,8% osób w wieku 16–74 korzysta z AI.' },
-    { id: 'a3d', g: 'Arkusz 3 · 8 min', nazwa: 'Arkusz 3', temat: 'Efekt schematu', pytanie: 'deff Kisha (2 miejsca po przecinku)', wynik: 1.54, tol: 0.011, fmt: 'dec', wyjasnienie: 'deff = n·Σw²/(Σw)². Zróżnicowane wagi zwiększają wariancję.' },
-    { id: 'a3n', g: 'Arkusz 3 · 8 min', nazwa: 'Arkusz 3', temat: 'n efektywne', pytanie: 'n efektywne = n / deff (zaokrąglij do całości)', wynik: 324, tol: 2, fmt: 'liczba', wyjasnienie: '500 ankiet po ważeniu jest wartych około 324; margines błędu rośnie z ±4,4 do ±5,3 pkt proc.' },
-    { id: 'bonus', g: 'Bonus dla szybszych', nazwa: 'Bonus', temat: 'Czyszczenie danych', pytanie: 'Odsetek „tak” po usunięciu podejrzanych ankiet (w %)', wynik: 41.9, tol: 0.15, fmt: 'proc', wyjasnienie: 'Usuwamy 9 z 40 ankiet (speederzy, straightlining, test uwagi, duplikat): 55% spada do 41,9%.' },
+    { id: 'a1', g: 'Arkusz 1', nazwa: 'Arkusz 1', temat: 'Paradoks dużych danych', pytanie: 'Ile „wart” jest milion odpowiedzi, gdy ρ = 0,005 i N = 30 mln? (n efektywne)', wynik: 1379, tol: 15, fmt: 'liczba', wyjasnienie: 'n efektywne = f/(1−f)/ρ², gdzie f = n/N. Przy ρ = 0,05 zostaje już tylko około 14 osób.' },
+    { id: 'a2', g: 'Arkusz 2', nazwa: 'Arkusz 2', temat: 'Dobór kwotowy', pytanie: 'Ilu ankiet brakuje łącznie do wypełnienia kwot (n = 1000)?', wynik: 331, tol: 0, fmt: 'liczba', wyjasnienie: 'Najwolniej zapełniają się kwoty osób 55+: mężczyźni 29%, kobiety 32% po trzech dniach.' },
+    { id: 'a3w', g: 'Arkusz 3', nazwa: 'Arkusz 3', temat: 'Wynik ważony', pytanie: 'Odsetek „tak” po ważeniu (w %)', wynik: 39.3, tol: 0.15, fmt: 'proc', wyjasnienie: 'Bez wag 53,0%, po ważeniu 39,3%. Dla porównania GUS: 39,8% osób w wieku 16–74 korzysta z AI.' },
+    { id: 'a3d', g: 'Arkusz 3', nazwa: 'Arkusz 3', temat: 'Efekt schematu', pytanie: 'deff Kisha (2 miejsca po przecinku)', wynik: 1.54, tol: 0.011, fmt: 'dec', wyjasnienie: 'deff = n·Σw²/(Σw)². Zróżnicowane wagi zwiększają wariancję.' },
+    { id: 'a3n', g: 'Arkusz 3', nazwa: 'Arkusz 3', temat: 'n efektywne', pytanie: 'n efektywne = n / deff (zaokrąglij do całości)', wynik: 324, tol: 2, fmt: 'liczba', wyjasnienie: '500 ankiet po ważeniu jest wartych około 324; margines błędu rośnie z ±4,4 do ±5,3 pkt proc.' },
+    { id: 'bonus', g: 'Arkusz 4 · dla szybszych', nazwa: 'Arkusz 4', temat: 'Czyszczenie danych', pytanie: 'Odsetek „tak” po usunięciu podejrzanych ankiet (w %)', wynik: 41.9, tol: 0.15, fmt: 'proc', wyjasnienie: 'Usuwamy 9 z 40 ankiet (speederzy, straightlining, test uwagi, duplikat): 55% spada do 41,9%.' },
   ],
   wniosek: 'Wagi wyrównały wiek, ale nie usuną samoselekcji wewnątrz grup wieku.',
 };
 
-/* ---------- Bonus B1: formuły krok po kroku (oznaczenia i komórki jak w pliku Excel) ---------- */
+/* ---------- Zadanie 4b: formuły krok po kroku (oznaczenia i komórki jak w pliku Excel) ---------- */
 // t: element wzoru (_{x} = indeks dolny), op: znak działania, wynik: lewa strona wzoru.
 // Wartości i formuły Excela uczestnik widzi dopiero po omówieniu, żeby nie dostać gotowych wyników.
 export const FORMULY = [
@@ -213,23 +210,6 @@ export const FORMULY = [
   ] },
 ];
 
-/* ---------- Bonus B2: Kogo usunąć z danych? ---------- */
-export const DANE = {
-  kontekst: 'Ankieta ma 20 pytań. Mediana czasu wypełniania to 6 minut. Pytanie kontrolne brzmi: „Zaznacz «raczej się nie zgadzam»”.',
-  // Dane do wykresów na kartach respondentów: czas w sekundach, 20 odpowiedzi na skali 1–5 (pytanie 12 to test uwagi, poprawnie = 2).
-  mediana: 360, prog: 0.4, test: 11, testOk: 2,
-  opcje: ['Zostaw', 'Usuń'],
-  profile: [
-    { id: 'A', czas: 70, wzor: Array(20).fill(3), opis: 'Czas 1 min 10 s. We wszystkich pytaniach odpowiedź „3”. Pytanie kontrolne niezaliczone.', usun: true, why: 'Speeder (poniżej 40% mediany), straightlining i niezdany test uwagi.' },
-    { id: 'B', czas: 340, wzor: [4, 3, 5, 4, 2, 4, 3, 4, 5, 3, 4, 2, 3, 4, 4, 5, 3, 2, 4, 3], otwarte: 'Dojeżdżam tramwajem, zimą częściej autobusem', opis: 'Czas 5 min 40 s. Odpowiedzi zróżnicowane, test zdany. Pytanie otwarte: „Dojeżdżam tramwajem, zimą częściej autobusem”.', usun: false, why: 'Typowy, rzetelny respondent.' },
-    { id: 'C', czas: 150, wzor: [2, 4, 3, 5, 4, 3, 2, 4, 3, 4, 5, 2, 4, 3, 3, 4, 2, 5, 3, 4], opis: 'Czas 2 min 30 s. Odpowiedzi zróżnicowane, test zdany.', usun: false, why: 'Szybki, ale powyżej progu 40% mediany (2 min 24 s) i bez innych sygnałów. Nadgorliwe czyszczenie też zniekształca wynik.' },
-    { id: 'D', czas: 365, wzor: [3, 4, 4, 2, 5, 3, 4, 3, 2, 4, 4, 2, 3, 5, 4, 3, 4, 2, 3, 4], otwarte: 'Jako model językowy nie mam osobistych doświadczeń, ale…', opis: 'Czas 6 min 5 s, test zdany. Pytanie otwarte: „Jako model językowy nie mam osobistych doświadczeń, ale…”.', usun: true, why: 'Odpowiedź wygenerowana przez AI: bot albo wklejka z czatu. Test uwagi tego nie wykrył.' },
-    { id: 'E', czas: 336, wzor: [4, 3, 5, 4, 2, 4, 3, 4, 5, 3, 4, 2, 3, 4, 4, 5, 3, 2, 4, 3], otwarte: 'Dojeżdżam tramwajem, zimą częściej autobusem', duplikat: 'B', opis: 'To samo urządzenie i identyczne odpowiedzi jak w ankiecie B, wysłana 40 s później.', usun: true, why: 'Duplikat: ta sama osoba liczyłaby się dwa razy.' },
-    { id: 'F', czas: 840, wzor: [5, 4, 4, 3, 4, 2, 5, 4, 3, 3, 4, 2, 4, 4, 5, 3, 3, 4, 2, 4], otwarte: 'nie wiem', opis: 'Czas 14 min. Odpowiedzi zróżnicowane, test zdany. Pytanie otwarte: „nie wiem”.', usun: false, why: 'Długi czas i krótka odpowiedź to nie błąd. „Nie wiem” jest uczciwą odpowiedzią.' },
-  ],
-  wniosek: 'Czyścimy według reguł ustalonych przed badaniem (czas, test uwagi, duplikaty, odpowiedzi otwarte), a nie „na oko”. Te same reguły ćwiczycie w bonusie w Excelu.',
-};
-
 /* ---------- Zadanie 6: Zaprojektuj ankietę (główne zadanie, w parach) ---------- */
 export const PROJEKT = {
   tematy: [
@@ -248,13 +228,6 @@ export const PROJEKT = {
     { id: 'por', t: 'Porządkowa (Likert)', opis: 'skala 1–5 i odpowiedź „nie wiem”', przyklad: 'Na ile zgadzasz się ze zdaniem: „Dojazd zajmuje mi za dużo czasu”?', przykladOdp: 'zdecydowanie się nie zgadzam / raczej się nie zgadzam / ani tak, ani nie / raczej się zgadzam / zdecydowanie się zgadzam / nie wiem', odp: true },
     { id: 'licz', t: 'Ilościowa', opis: 'liczba albo przedziały bez luk i nakładania', przyklad: 'Ile minut zwykle trwa Twój dojazd w jedną stronę?', przykladOdp: '0–14 / 15–29 / 30–44 / 45–59 / 60 i więcej', odp: true },
     { id: 'otw', t: 'Otwarta', opis: 'odpowiedź własnymi słowami', przyklad: 'Co najbardziej ułatwiłoby Ci dojazd na uczelnię?', przykladOdp: '', odp: false },
-  ],
-  narzedzia: ['Google Forms', 'Microsoft Forms', 'LimeSurvey', 'Interankiety'],
-  ustawienia: [
-    { id: 'login', t: 'Ankieta nie wymaga logowania' },
-    { id: 'filtr', t: 'Pytanie filtrujące przenosi do właściwej sekcji' },
-    { id: 'losuj', t: 'Losowa kolejność odpowiedzi tam, gdzie nie ma porządku' },
-    { id: 'rodo', t: 'Wstęp: cel, czas, anonimowość i informacja RODO' },
   ],
 };
 
@@ -303,7 +276,7 @@ export const CIEKAWOSTKI = [
   { id: 'digest', etap: 'zrodla', tytul: 'Literary Digest, 1936', tekst: '2,4 mln odesłanych ankiet wskazało zwycięstwo Landona. Wygrał Roosevelt z ok. 61% głosów. Zawiódł i operat, i braki odpowiedzi (Squire, 1988).' },
   { id: 'meng', etap: 'zrodla', tytul: 'Paradoks dużych danych', tekst: 'USA 2016: przy ρ ≈ −0,005 aż 2,3 mln odpowiedzi daje taki błąd jak losowa próba ok. 400 osób (Meng, 2018).' },
   { id: 'facebook', etap: 'flagi', tytul: '250 tysięcy = 10 osób', tekst: 'Przy szacowaniu odsetka zaszczepionych 250 tys. odpowiedzi tygodniowo z Facebooka było wartych tyle, co 10 losowo wybranych osób (Bradley i in., 2021).' },
-  { id: 'okret', etap: 'dane', tytul: 'Licencja na okręt podwodny', tekst: '12% badanych opt-in poniżej 30 lat zadeklarowało licencję na atomowy okręt podwodny. W rzeczywistości to praktycznie zero (Pew, 2024).' },
+  { id: 'okret', etap: 'zrodla', tytul: 'Licencja na okręt podwodny', tekst: '12% badanych opt-in poniżej 30 lat zadeklarowało licencję na atomowy okręt podwodny. W rzeczywistości to praktycznie zero (Pew, 2024).' },
   { id: 'bot', etap: 'ai', tytul: 'Agent AI jako respondent', tekst: 'Agent oparty na LLM zdał 99,8% standardowych testów uwagi w 6000 prób (Westwood, 2025). Skala zagrożenia jest sporna.' },
   { id: 'xbox', etap: 'obciazenie', tytul: 'Sondaż na Xboxie', tekst: '93% mężczyzn i 65% osób w wieku 18–29 lat, a mimo to po MRP prognozy wyborów 2012 były porównywalne z tradycyjnymi sondażami (Wang i in., 2015).' },
   { id: 'pew', etap: 'obciazenie', tytul: 'Panele losowe vs opt-in', tekst: 'Średni błąd na 28 wskaźnikach: 2,6 pkt proc. w panelach probabilistycznych i 5,8 w próbach opt-in, przy tej samej metodzie ważenia (Pew, 2023).' },

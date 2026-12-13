@@ -42,9 +42,13 @@ export function punkty(uid, odp = {}, stan = {}) {
     if (a.naj === 'A') suma += PKT.zadanie;
     if (a.min === 'C') suma += PKT.zadanie;
   }
+  // Zadanie 4b (Excel): po omówieniu 50 pkt za każdy poprawny wynik.
+  if (odsloniete(stan, 'excel')) {
+    const a = odp.excel?.[uid] || {};
+    for (const x of EXCEL.arkusze) if (sprawdzExcel(x.id, a[x.id])) suma += PKT.zadanie / 2;
+  }
   if (odsloniete(stan, 'flagi')) suma += punktyFlagi(odp.flagi?.[uid]);
   // Zadanie 6: wysłany, kompletny projekt; zwycięzca galerii dostaje dodatkowe punkty.
-  // Zadania bonusowe (Excel, czyszczenie danych) nie wpływają na ranking.
   const pr = odp.projekt?.[uid];
   if (pr?.wyslano && pr.temat != null && pr.dobor && ['nom', 'por', 'licz', 'otw'].every(k => String(pr.pyt?.[k]?.q || '').trim())) suma += PKT.projekt;
   if (zwyciezcyGalerii(odp, stan).includes(uid)) suma += PKT.galeria;
