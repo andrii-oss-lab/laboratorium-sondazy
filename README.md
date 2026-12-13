@@ -3,11 +3,11 @@
 Interaktywna strona do prezentacji **„Sondaże internetowe: rodzaje i reprezentatywność, przykładowe badanie”**
 (Metoda reprezentacyjna, UEP, 15.12.2026). Każdy uczestnik otwiera ją na swoim komputerze lub telefonie,
 odpowiada na zadania 1–8 ze slajdów, a wyniki całej sali pojawiają się na żywo na ekranie.
-Dwa zadania bonusowe (Excel i czyszczenie danych) są zawsze otwarte, do zrobienia w domu.
+Zadanie 4b w Excelu („Uratuj sondaż”) robimy na zajęciach zaraz po zadaniu 4.
 
 | Strona | Dla kogo | Co robi |
 | --- | --- | --- |
-| `index.html` | uczestnicy | dołączenie pseudonimem, zadania 1–8 i bonus, symulator, projekt ankiety, asystent AI |
+| `index.html` | uczestnicy | dołączenie pseudonimem, zadania 1–8 i 4b (Excel), symulator, projekt ankiety, asystent AI |
 | `prowadzacy.html` | prowadzący | otwieranie etapów, odsłanianie odpowiedzi, quiz, ciekawostki, eksport wyników |
 | `ekran.html` | projektor | kod QR do dołączenia, wyniki sali, symulacje, quiz, ranking |
 | `asystent/asystent.py` | laptop prowadzącego | łączy bazę z lokalnym modelem w Ollamie |
@@ -86,15 +86,15 @@ python3 asystent/asystent.py --pokoj MR15      # zapyta o PIN prowadzącego
 | 8 | 2 · Sklasyfikuj badanie | rodzaj doboru i typ Coupera, odsłanianie A–F |
 | 9 | 3 · Znajdź źródło błędu | pokrycie / dobór / braki odpowiedzi / pomiar |
 | 16 | 4 · Obciążenie | głosowanie, potem symulacja: kropki całej sali na ekranie |
+| po 16 | 4b · Excel | pary pobierają plik ze strony i liczą arkusze razem z prowadzącym; wyniki wpisują na stronie i od razu widzą, czy się zgadzają; „Wyniki i omówienie” pokazuje poprawne wartości |
 | 19 | 5 · Czerwone flagi | klikanie fragmentów notki, mapa znalezionych flag |
 | 20–22 | – | narzędzia (z krótkim pokazem Google Forms), etapy ankiety, sześć błędów w pytaniach |
-| 23 | 6 · Zaprojektuj ankietę | **główne zadanie, 20–25 min w parach**: temat i cel, dobór próby, 4 pytania na różnych skalach z „Doktorem pytań”, kolejność bloków, narzędzie; potem pokaz na ekranie, galeria i głosowanie sali |
+| 23 | 6 · Zaprojektuj ankietę | **główne zadanie, ok. 15 min w parach**: temat i cel, dobór próby, 4 pytania na różnych skalach z „Doktorem pytań”, kolejność bloków; potem pokaz na ekranie, galeria i głosowanie sali |
 | 24 | 7 · AI: pomaga czy szkodzi? | pięć sposobów użycia AI w badaniu |
 | 25 | 8 · Quiz | 8 pytań na czas (4 z teorii, 4 „co jest źle w tym pytaniu?”), ranking bez limitu graczy |
 | 26 | Koniec | ranking i najważniejsze zdanie z zajęć |
-| – | B1 · Excel, B2 · Czyszczenie danych | bonus: zawsze otwarte, uczestnik sam odsłania omówienie; nie liczą się do rankingu |
 
-**Punkty.** Zadania 1–5 i 7: punkty po odsłonięciu odpowiedzi. Zadanie 6: 300 pkt za wysłany kompletny projekt
+**Punkty.** Zadania 1–5 i 7: punkty po odsłonięciu odpowiedzi. Zadanie 4b: 50 pkt za każdy dobry wynik z Excela po omówieniu. Zadanie 6: 300 pkt za wysłany kompletny projekt
 (temat, dobór, 4 pytania) i 200 pkt dla projektu z największą liczbą głosów w galerii. Quiz: 500–1000 pkt za dobrą odpowiedź
 (im szybciej, tym więcej).
 
