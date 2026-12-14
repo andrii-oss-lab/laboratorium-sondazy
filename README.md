@@ -142,6 +142,6 @@ materialy/                                plik Excel dla studentów
 - **„Nie udało się połączyć z bazą”** – sprawdź `databaseURL` w `js/config.js` i czy włączone jest logowanie anonimowe.
 - **Odpowiedzi się nie zapisują** – reguły nie zostały opublikowane albo uczestnik jest offline (status w nagłówku).
 - **Zapomniany PIN** – w konsoli Firebase usuń wpis `klucze/KOD` lub użyj nowego kodu pokoju. W trybie demo PIN zapisuje się w przeglądarce: użyj nowego kodu pokoju albo wyczyść dane witryny.
-- **Ekran zawiesza się na „Łączenie…”** – w repozytorium brakuje pliku `.nojekyll` (patrz punkt 3).
+- **Ekran zawiesza się na „Łączenie…”** – w repozytorium brakuje pliku `.nojekyll`(patrz punkt 3).
 - **Asystent offline** – Ollama nie działa (`ollama list`), zły PIN albo brak internetu na laptopie.
 - **Sieć uczelni blokuje stronę** – uczestnicy mogą użyć danych komórkowych; strona działa też na telefonie.
