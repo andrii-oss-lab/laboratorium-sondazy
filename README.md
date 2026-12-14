@@ -79,6 +79,8 @@ python3 asystent/asystent.py --pokoj MR15      # zapyta o PIN prowadzącego
 
 ## 5. Przebieg zajęć (zgodny ze slajdami)
 
+W panelu kliknięcie etapu tylko go podgląda u prowadzącego. Uczestnicy i ekran przechodzą na etap dopiero po kliknięciu **„Udostępnij wszystkim”** (start quizu udostępnia quiz sam).
+
 | Slajd | Etap w panelu | Co się dzieje |
 | --- | --- | --- |
 | 2 „Dołączcie do zajęć” | Start | ekran pokazuje QR i listę osób online; uczestnik widzi, jak działa strona i listę zadań |
