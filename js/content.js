@@ -171,7 +171,7 @@ export const EXCEL = {
 };
 
 /* ---------- Zadanie 4b: formuły krok po kroku (oznaczenia i komórki jak w pliku Excel) ---------- */
-// t: element wzoru (_{x} = indeks dolny), op: znak działania, wynik: lewa strona wzoru.
+// t: element wzoru (_{x} = indeks dolny, ^{x} = górny, √(…) = pierwiastek z kreską), op: znak działania, wynik: lewa strona wzoru.
 // Wartości i formuły Excela uczestnik widzi dopiero po omówieniu, żeby nie dostać gotowych wyników.
 export const FORMULY = [
   { id: 'meng', arkusz: 'Arkusz 1 · błąd szacunku (slajd 10)', excel: '=ABS(B22)*B24*B23*100',
@@ -206,9 +206,9 @@ export const FORMULY = [
     { op: '=' },
     { t: 'n', opis: 'liczba ankiet (C9).', wartosc: '500' },
     { op: '·' },
-    { t: 'Σ(n_{i}·w_{i}²)', opis: 'w każdej grupie liczba osób × waga do kwadratu, potem suma.', wartosc: 'ok. 770,8' },
+    { t: 'Σ(n_{i}·w_{i}^{2})', opis: 'w każdej grupie liczba osób × waga do kwadratu, potem suma.', wartosc: 'ok. 770,8' },
     { op: '/' },
-    { t: '(Σ n_{i}·w_{i})²', opis: 'kwadrat sumy wag.', wartosc: '500² = 250 000' },
+    { t: '[Σ(n_{i}·w_{i})]^{2}', opis: 'kwadrat sumy wag, czyli tej samej sumy co w mianowniku wyniku ważonego.', wartosc: '500² = 250 000' },
     { op: 'oraz' },
     { t: 'n_{eff}', wynik: true, opis: 'efektywna liczebność próby: ilu ankietom bez wag odpowiada próba po ważeniu (B18).', wartosc: '500 / 1,54 ≈ 324' },
     { op: '=' },

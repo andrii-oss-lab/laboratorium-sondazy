@@ -121,13 +121,52 @@ export function skladSondazy({ wynik = true } = {}) {
       : h('p.sk-lock', ikona('lock'), ' Wynik każdego sondażu na tle prawdy pokażemy po odsłonięciu odpowiedzi.'));
 }
 /* ───────────── Zadanie 4b: formuły krok po kroku ───────────── */
-const zIndeksami = t => {
-  const out = []; const re = /_\{([^}]*)\}/g; let last = 0, m;
-  while ((m = re.exec(t))) { if (m.index > last) out.push(t.slice(last, m.index)); out.push(h('sub', m[1])); last = re.lastIndex; }
-  if (last < t.length) out.push(t.slice(last));
-  return out;
+// Wzór jako tekst: _{x} indeks dolny, ^{x} górny, _{i}^{2} oba nad sobą,
+// √(…) i √99 z kreską nad całym wyrażeniem pod pierwiastkiem (bez podwójnych nawiasów).
+// Znak pierwiastka rysowany tak, żeby łączył się z kreską nad wyrażeniem (sam znak √ z fontu jej nie dosięga).
+const pierwiastek = (...tresc) => {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 10 20'); svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('aria-hidden', 'true'); svg.classList.add('rad-z');
+  const p = document.createElementNS(NS, 'path');
+  p.setAttribute('d', 'M0.6 12.2 L2.6 10.8 L5.9 19.2 L10 0.6'); p.setAttribute('vector-effect', 'non-scaling-stroke');
+  svg.append(p);
+  return h('span.sqrt', h('span.sr-only', '√'), svg, h('span.rad', ...tresc));
 };
-const bezIndeksow = t => t.replace(/_\{([^}]*)\}/g, '_$1');
+export function wzor(t) {
+  const out = [];
+  let buf = '', i = 0;
+  const dodaj = n => { if (buf) { out.push(buf); buf = ''; } out.push(n); };
+  const klamra = j => { const k = t.indexOf('}', j); return k < 0 ? null : [t.slice(j + 2, k), k + 1]; };
+  while (i < t.length) {
+    const c = t[i];
+    if (c === '√') {
+      let j = i + 1;
+      while (t[j] === ' ') j++;
+      if (t[j] === '(') {
+        let d = 0, k = j;
+        for (; k < t.length; k++) { if (t[k] === '(') d++; else if (t[k] === ')' && --d === 0) break; }
+        if (k < t.length) { dodaj(pierwiastek(...wzor(t.slice(j + 1, k)))); i = k + 1; continue; }
+      } else {
+        const m = /^[\p{L}\p{N}₀-₉]+(?:[,.]\p{N}+)*/u.exec(t.slice(j));
+        if (m) { dodaj(pierwiastek(m[0])); i = j + m[0].length; continue; }
+      }
+    }
+    if ((c === '_' || c === '^') && t[i + 1] === '{') {
+      const a = klamra(i);
+      if (a) {
+        const b = c === '_' && t[a[1]] === '^' && t[a[1] + 1] === '{' ? klamra(a[1]) : null;
+        if (b) { dodaj(h('span.subsup', h('sup', b[0]), h('sub', a[0]))); i = b[1]; continue; }
+        dodaj(h(c === '_' ? 'sub' : 'sup', a[0])); i = a[1]; continue;
+      }
+    }
+    buf += t[i++];
+  }
+  if (buf) out.push(buf);
+  return out;
+}
+const zIndeksami = wzor;
+const bezIndeksow = t => t.replace(/\^\{2\}/g, '²').replace(/_\{([^}]*)\}/g, '_$1').replace(/\^\{([^}]*)\}/g, '^$1');
 // Zwraca { el, ustaw(jawne) }: przed omówieniem tylko znaczenie, po omówieniu też wartości i formuły Excela.
 export function formulyKrokPoKroku(formuly) {
   let jawne = false;
@@ -139,7 +178,7 @@ export function formulyKrokPoKroku(formuly) {
     const pokaz = () => {
       if (!wybrany) return clear(info);
       clear(info, h('b', zIndeksami(wybrany.t)), ': ', wybrany.opis,
-        jawne ? h('span.fx-val', 'W arkuszu: ', wybrany.wartosc) : h('span.fx-val.muted', 'Wartość z arkusza pokażemy po omówieniu.'));
+        jawne ? h('span.fx-val', 'W arkuszu: ', wzor(wybrany.wartosc)) : h('span.fx-val.muted', 'Wartość z arkusza pokażemy po omówieniu.'));
     };
     const eq = h('div.fx-eq', { role: 'group', 'aria-label': `Wzór: ${f.czesci.map(c => bezIndeksow(c.op || c.t)).join(' ')}` },
       f.czesci.map(c => {

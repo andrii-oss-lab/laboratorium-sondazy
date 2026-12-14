@@ -10,7 +10,7 @@ import { odsloniete, punkty, ranking, sprawdzExcel, punktyQuiz, trafieniaKolejno
 import { wykresSymulacji } from './widoki.js';
 import { kafelek, pierscien, baner, listaRankingu, podium } from './quiz-ui.js';
 import { diagnozaPytania, kompletnosc, kartaProjektu, tekstBloku } from './projekt-ui.js';
-import { ikonaEtapu, skalaLiczby, mapaCoupera, lejekTSE, skladSondazy, pasekSkladu, skalaWyniku, legendaWieku, formulyKrokPoKroku } from './wykresy.js';
+import { ikonaEtapu, skalaLiczby, mapaCoupera, lejekTSE, skladSondazy, pasekSkladu, skalaWyniku, legendaWieku, formulyKrokPoKroku, wzor } from './wykresy.js';
 import { diagnoza, liczbaOstrzezen } from './doctor.js';
 import { odpowiedzBazy, PYTANIA } from './kb.js';
 import * as SIM from './sim.js';
@@ -562,7 +562,7 @@ const STAGES = {
             clear(st, r === true ? [ikona('check'), ' dobrze'] : r === false ? [ikona('x'), ' jeszcze nie'] : '');
           }
           wyj.hidden = !j;
-          if (j) wyj.textContent = `${wynikTekst(a)}${a.wyjasnienie}`;
+          if (j) clear(wyj, wynikTekst(a), wzor(a.wyjasnienie));
         }
         if (pokaz) pokaz.hidden = j;
         if (j !== fxJawne) { fxJawne = j; fx.ustaw(j); }
@@ -1054,28 +1054,7 @@ function renderAsystentKontekst() {
 }
 
 // Wzory w odpowiedziach: √(…) i √x rysujemy z kreską nad całym wyrażeniem pod pierwiastkiem.
-function wzoryTekst(s) {
-  const out = [];
-  let buf = '', i = 0;
-  const dodaj = n => { if (buf) { out.push(buf); buf = ''; } out.push(n); };
-  while (i < s.length) {
-    if (s[i] === '√') {
-      let j = i + 1;
-      while (s[j] === ' ') j++;
-      if (s[j] === '(') {
-        let d = 0, k = j;
-        for (; k < s.length; k++) { if (s[k] === '(') d++; else if (s[k] === ')' && --d === 0) break; }
-        if (k < s.length) { dodaj(h('span.sqrt', '√', h('span.rad', ...wzoryTekst(s.slice(j + 1, k))))); i = k + 1; continue; }
-      } else {
-        const m = /^[\p{L}\p{N}_₀-₉]+(?:[,.]\p{N}+)*/u.exec(s.slice(j));
-        if (m) { dodaj(h('span.sqrt', '√', h('span.rad', m[0]))); i = j + m[0].length; continue; }
-      }
-    }
-    buf += s[i++];
-  }
-  if (buf) out.push(buf);
-  return out;
-}
+const wzoryTekst = s => wzor(s);
 
 function zapytajAsystenta(tekst) {
   const pole = $('#as-pole');

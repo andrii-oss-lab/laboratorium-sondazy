@@ -7,7 +7,7 @@ import { odsloniete, ranking, rozklad, sprawdzExcel, punktyQuiz } from './wyniki
 import { kartaProjektu, kompletnosc } from './projekt-ui.js';
 import { PRAWDA } from './sim.js';
 import { scenaQuizu } from './quiz-ui.js';
-import { skalaLiczby, mapaCoupera, lejekTSE, skladSondazy } from './wykresy.js';
+import { skalaLiczby, mapaCoupera, lejekTSE, skladSondazy, wzor } from './wykresy.js';
 
 const ileOdp = o => Object.keys(o || {}).length;
 const procent = (a, b) => (b ? Math.round((a / b) * 100) : 0);
@@ -116,7 +116,7 @@ const WIDOKI = {
       h('section.result-card',
         h('h3', jawne ? 'Co pokazał Excel' : 'Najszybsze osoby'),
         jawne
-          ? h('ul.plain', EXCEL.arkusze.map(a => h('li', h('b', `${a.temat}: `), a.wyjasnienie)), h('li.strong', EXCEL.wniosek))
+          ? h('ul.plain', EXCEL.arkusze.map(a => h('li', h('b', `${a.temat}: `), wzor(a.wyjasnienie))), h('li.strong', EXCEL.wniosek))
           : h('ol.leader', gotowi.map(g => h('li', h('span', g.nick), h('span', `${g.ok}/${widoczne.length}`))))));
   },
 
