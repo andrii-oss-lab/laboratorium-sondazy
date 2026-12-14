@@ -16,15 +16,31 @@ const KB = [
   { k: ['cawi', 'cati', 'capi', 'casi', 'mixed', 'push-to-web', 'tryb'], odp: 'CAWI – wywiad przez internet (Computer-Assisted Web Interviewing), CATI – telefoniczny, CAPI – osobisty z ankieterem i tabletem, CASI – samodzielne wypełnianie na komputerze. Mixed-mode łączy tryby; push-to-web najpierw zaprasza do internetu, potem proponuje inny tryb.' },
   { k: ['couper', 'typ coupera', 'typologi', 'rodzaje sondaz'], odp: 'Typologia Coupera (2000):\nnieprobabilistyczne – 1 sondy rozrywkowe, 2 nieograniczona samoselekcja, 3 panele ochotnicze (opt-in);\nprobabilistyczne – 4 intercept, 5 lista populacji o wysokim pokryciu, 6 mixed-mode z opcją web, 7 losowo rekrutowany panel internautów, 8 losowy panel całej populacji.\nPytaj: kto mógł trafić do próby i z jakim prawdopodobieństwem?' },
   { k: ['pokrycie', 'pokrycia', 'operat', 'brak odpowiedzi', 'brakow', 'pomiar', 'tse', 'calkowity', 'zrodlo bledu'], odp: 'Błąd całkowity badania (TSE) w sondażu internetowym:\n• pokrycie – osoby bez internetu nie są w operacie,\n• dobór – samoselekcja, udział zależy od zainteresowania tematem,\n• braki odpowiedzi – odmawiający różnią się od odpowiadających,\n• pomiar – pośpiech, straightlining, boty, pytania sugerujące.' },
-  { k: ['samoselekc', 'ochotnik', 'opt-in', 'link'], odp: 'Samoselekcja: o udziale decyduje respondent, więc udział bywa skorelowany z badaną cechą (ρ > 0). Duże N tego nie naprawia. Kwoty i wagi wyrównują strukturę tylko w zmiennych, które kontrolujemy.' },
+  { k: ['samoselekc', 'ochotnik', 'opt-in', 'link', 'duza proba', 'duzej proby'], odp: 'Samoselekcja: o udziale decyduje respondent, więc udział bywa skorelowany z badaną cechą (ρ > 0). Duże N tego nie naprawia. Kwoty i wagi wyrównują strukturę tylko w zmiennych, które kontrolujemy.' },
   { k: ['raking', 'kalibrac', 'propensity', 'sklonnosc', 'mrp', 'xbox'], odp: 'Metody ważenia: poststratyfikacja (znany łączny rozkład), raking (Deming i Stephan, 1940: dopasowanie rozkładów brzegowych po kolei), kalibracja (Deville i Särndal, 1992), ważenie skłonnością (Lee, 2006). MRP to model wielopoziomowy z poststratyfikacją (sondaż na Xboxie, Wang i in., 2015) – działa tylko, gdy model jest dobry.' },
   { w: 0.6, k: ['reprezentatyw'], odp: 'Próba jest reprezentatywna, gdy wnioski da się przenieść na populację, a to zależy od sposobu doboru, nie od liczby odpowiedzi. W pracy dyplomowej przy linku w mediach społecznościowych pisz o doborze wygodnym, opisz strukturę próby i porównaj ją z GUS.' },
-  { k: ['pytanie podwojne', 'sugerujac', 'przeczen', 'skala', 'nie wiem', 'przedzial', 'naklad'], odp: 'Sześć błędów w pytaniach: sugestia, pytanie podwójne, brak „nie wiem / nie dotyczy”, nakładające się kategorie, niezrównoważona skala, nieostre słowa. Wklej swoje pytanie do zadania 7 lub 8: „Doktor pytań” wskaże problemy na bieżąco.' },
+  { k: ['bledy w pytaniach', 'bledow w pytaniach', 'zle pytanie', 'pytanie podwojne', 'sugerujac', 'przeczen', 'skala', 'nie wiem', 'przedzial', 'naklad'], odp: 'Sześć błędów w pytaniach: sugestia, pytanie podwójne, brak „nie wiem / nie dotyczy”, nakładające się kategorie, niezrównoważona skala, nieostre słowa. Wklej swoje pytanie do zadania 7 lub 8: „Doktor pytań” wskaże problemy na bieżąco.' },
   { k: ['narzedzi', 'google forms', 'microsoft forms', 'limesurvey', 'interankiety', 'typeform', 'surveymonkey'], odp: 'Darmowe narzędzia: Google Forms (prosty, eksport do Arkuszy), Microsoft Forms (konto uczelniane, integracja z Excelem), LimeSurvey (open source, pełna kontrola danych), Interankiety (polskie, limit 50 odpowiedzi miesięcznie), SurveyPlanet, Typeform i SurveyMonkey (plany darmowe z limitami). Limity się zmieniają – sprawdź przed badaniem.' },
   { k: ['nominaln', 'porzadkow', 'ilosciow', 'likert', 'otwart', 'rodzaj pytan', 'skala pomiar'], odp: 'Skale w ankiecie:\n• nominalna – kategorie bez porządku (np. środek transportu), dodaj „inne”,\n• porządkowa – np. Likert 1–5 od „zdecydowanie się nie zgadzam” do „zdecydowanie się zgadzam”, plus „nie wiem”,\n• ilościowa – liczba albo przedziały bez luk i bez nakładania (0–14, 15–29…),\n• otwarta – bez listy, odpowiedź własnymi słowami; trudniej ją policzyć, ale daje pomysły.' },
   { k: ['dyplom', 'magister', 'licencjat', 'ile odpowiedzi', 'pilotaz', 'cronbach'], odp: 'Do pracy dyplomowej: cel → hipotezy → zmienne → pytania; pilotaż na 10–15 osobach; do 12–15 minut wypełniania; metryczka na końcu. Orientacyjnie 100+ odpowiedzi do testowania hipotez, 150+ do regresji, alfa Cronbacha ≥ 0,70 (reguły praktyczne, nie normy).' },
+  { k: ['sztuczn', 'llm', 'chatgpt', 'boty', 'bot ', ' ai ', ' ai?', 'syntetycz'], odp: 'AI w ankiecie:\n• pomaga badaczowi: pretest i poprawianie pytań (dwuznaczności, sugestie), tłumaczenie (ESS w rundzie 13 dodaje tłumaczenie przez LLM do procedury TRAPD), kodowanie odpowiedzi otwartych;\n• szkodzi, gdy zastępuje ludzi: boty oparte na LLM przechodzą testy uwagi (Westwood, 2025), respondenci wklejają odpowiedzi z czatu, a „syntetyczni respondenci” nie zastąpią pomiaru opinii prawdziwych osób.\nZasada: AI pomaga badaczowi, ale decyzja i weryfikacja zostają przy człowieku.' },
   { w: 0.3, k: ['excel', 'arkusz', 'zolte', 'żółte', 'plik', 'formul'], odp: 'Uzupełniasz żółte komórki formułami; niebieskie to dane wejściowe. Nazwy funkcji w polskim Excelu są w arkuszu „Instrukcja”: SUMA.ILOCZYNÓW, PIERWIASTEK, JEŻELI, ZAOKR, MEDIANA, LICZ.JEŻELI. Separatorem argumentów jest średnik.' },
 ];
+
+// Dwa pytania podpowiadane w panelu asystenta, osobno dla każdego etapu (podczas quizu asystent milczy).
+export const PYTANIA = {
+  start: ['Co znaczy, że próba jest reprezentatywna?', 'Czym jest CAWI?'],
+  liczby: ['Czym jest CAWI?', 'Co to jest błąd pokrycia?'],
+  couper: ['Jakie są typy sondaży według Coupera?', 'Czym jest panel opt-in?'],
+  zrodla: ['Co to jest całkowity błąd badania (TSE)?', 'Na czym polega samoselekcja?'],
+  obciazenie: ['Dlaczego duża próba nie naprawia samoselekcji?', 'Co to jest ρ we wzorze Menga?'],
+  excel: ['Jak policzyć wagę?', 'Jak policzyć deff?'],
+  flagi: ['Jaka formuła na margines błędu?', 'Na czym polega samoselekcja?'],
+  projekt: ['Jakie są najczęstsze błędy w pytaniach?', 'Czym różnią się skale nominalne i porządkowe?'],
+  ai: ['Jak AI może pomóc w ankiecie?', 'Czym grożą boty w sondażach?'],
+  quiz: [],
+  powrot: ['Jak ocenić, czy sondaż jest reprezentatywny?', 'Jaka formuła na margines błędu?'],
+};
 
 const PODPOWIEDZI = {
   start: 'Na razie nic nie trzeba robić: zadania otwierają się po kolei, gdy prowadzący dojdą do nich na slajdach. Możesz zapytać mnie o pojęcia z prezentacji.',

@@ -12,7 +12,7 @@ import { kafelek, pierscien, baner, listaRankingu, podium } from './quiz-ui.js';
 import { diagnozaPytania, kompletnosc, kartaProjektu, tekstBloku } from './projekt-ui.js';
 import { ikonaEtapu, skalaLiczby, mapaCoupera, lejekTSE, skladSondazy, pasekSkladu, skalaWyniku, legendaWieku, formulyKrokPoKroku } from './wykresy.js';
 import { diagnoza, liczbaOstrzezen } from './doctor.js';
-import { odpowiedzBazy } from './kb.js';
+import { odpowiedzBazy, PYTANIA } from './kb.js';
 import * as SIM from './sim.js';
 
 const S = {
@@ -996,9 +996,9 @@ function zbudujBok() {
   clear(side, h('section.tabpanel#panel-asystent', { 'aria-labelledby': 'as-tytul' },
     h('div.side-head', h('h2#as-tytul.side-title', 'Asystent AI'),
       h('button.btn.ghost.side-hide', { type: 'button', 'aria-controls': 'side', onclick: () => { ustawZwiniety(true); fab.focus(); } }, 'Zwiń')),
-    h('div#as-status'), h('p#as-kontekst.muted.small'),
+    h('p#as-kontekst.muted.small'),
     lista,
-    h('div.chips', ['Jak policzyć wagę?', 'Jak policzyć deff?', 'Co to jest ρ we wzorze Menga?', 'Jaka formuła na margines błędu?'].map(t => h('button.chip-btn', { type: 'button', onclick: () => zapytajAsystenta(t) }, t))),
+    h('div.chips#as-chips'),
     h('form.chat-form', { onsubmit: e => { e.preventDefault(); wyslijAsystent(); } }, pole, h('button.btn.primary', { type: 'submit', 'aria-label': 'Wyślij pytanie' }, ikona('send')))));
   fab.hidden = false;
   ustawZwiniety(!!trwaly.get('lab-bok-zwiniety', false));
@@ -1012,6 +1012,7 @@ function zbudujBok() {
 
 const asystentOnline = () => !S.solo && S.asStatus?.online && S.db && (S.db.now() - (S.asStatus.t || 0)) < ASYSTENT_TIMEOUT_S * 1000;
 
+// Uczestnik nie widzi, czy odpowiada lokalny model, czy baza wiedzy (status jest tylko w panelu).
 function renderAsystentStatus() {
   const el = $('#as-status');
   if (!el) return;
@@ -1022,8 +1023,41 @@ function renderAsystentStatus() {
   clear(el, h(`span.status-pill.${on ? 'on' : 'demo'}`, h('span.dot', { 'aria-hidden': 'true' }), txt));
 }
 function renderAsystentKontekst() {
+  const et = S.kontekstAsystenta || S.widok;
   const el = $('#as-kontekst');
-  if (el) el.textContent = `Kontekst: ${etapLabel(S.kontekstAsystenta || S.widok)}`;
+  if (el) el.textContent = `Kontekst: ${etapLabel(et)}`;
+  // dwa pytania podpowiadane do bieżącego etapu
+  const ch = $('#as-chips');
+  if (ch && ch.dataset.et !== et) {
+    ch.dataset.et = et;
+    const pytania = PYTANIA[et] || [];
+    clear(ch, pytania.map(t => h('button.chip-btn', { type: 'button', onclick: () => zapytajAsystenta(t) }, t)));
+    ch.hidden = !pytania.length;
+  }
+}
+
+// Wzory w odpowiedziach: √(…) i √x rysujemy z kreską nad całym wyrażeniem pod pierwiastkiem.
+function wzoryTekst(s) {
+  const out = [];
+  let buf = '', i = 0;
+  const dodaj = n => { if (buf) { out.push(buf); buf = ''; } out.push(n); };
+  while (i < s.length) {
+    if (s[i] === '√') {
+      let j = i + 1;
+      while (s[j] === ' ') j++;
+      if (s[j] === '(') {
+        let d = 0, k = j;
+        for (; k < s.length; k++) { if (s[k] === '(') d++; else if (s[k] === ')' && --d === 0) break; }
+        if (k < s.length) { dodaj(h('span.sqrt', '√', h('span.rad', ...wzoryTekst(s.slice(j + 1, k))))); i = k + 1; continue; }
+      } else {
+        const m = /^[\p{L}\p{N}_₀-₉]+(?:[,.]\p{N}+)*/u.exec(s.slice(j));
+        if (m) { dodaj(h('span.sqrt', '√', h('span.rad', m[0]))); i = j + m[0].length; continue; }
+      }
+    }
+    buf += s[i++];
+  }
+  if (buf) out.push(buf);
+  return out;
 }
 
 function zapytajAsystenta(tekst) {
@@ -1071,8 +1105,8 @@ function renderAsystent() {
       w.tekst ? h('div.msg.me', w.tekst) : null,
       h('div.msg.bot',
         w.status === 'nowe' ? h('span.typing', 'W kolejce do modelu…')
-          : w.status === 'mysli' ? [w.odpowiedz || '', h('span.typing', { 'aria-label': 'pisze' }, ' ●●●')]
-            : (w.odpowiedz || w.odp || ''),
+          : w.status === 'mysli' ? [...wzoryTekst(w.odpowiedz || ''), h('span.typing', { 'aria-label': 'pisze' }, ' ●●●')]
+            : wzoryTekst(w.odpowiedz || w.odp || ''),
         h('small.src', w.zrodlo || (w.status === 'baza' ? 'baza wiedzy' : w.status === 'gotowe' ? `lokalny model${w.model ? ' · ' + w.model : ''}` : ''))),
     ]));
   if (blisko) lista.scrollTop = lista.scrollHeight;
