@@ -412,7 +412,7 @@ const STAGES = {
       const odbl = jawne('obciazenie');
       clear(simBox,
         h('h3', 'Sprawdź w symulatorze'),
-        h('p', `Populacja: ${calk(SIM.N)} dorosłych. Struktura wieku i korzystanie z AI jak w arkuszu 3 w Excelu. Każde kliknięcie to nowe losowanie, a wynik trafia na ekran sali.`),
+        h('p', `Populacja: ${calk(SIM.N)} dorosłych. Struktura wieku i korzystanie z AI jak w przykładzie z arkusza 2 w Excelu. Każde kliknięcie to nowe losowanie, a wynik trafia na ekran sali.`),
         !odbl ? h('p.muted', ikona('lock'), ' Odblokuje się po odsłonięciu odpowiedzi.') : null,
         odbl ? h('button.btn.primary', { type: 'button', onclick: uruchom }, ikona('play'), wynik ? ' Przeprowadź jeszcze raz' : ' Przeprowadź trzy sondaże') : null,
         odbl && wynik ? h('div.sim-results',
@@ -510,17 +510,22 @@ const STAGES = {
   excel(body, stopka) {
     body.append(
       h('div.card.download',
-        h('div', h('h3', 'Plik do zadania'), h('p', 'Żółte komórki uzupełniacie formułami. Nazwy funkcji polskiego Excela są w arkuszu „Instrukcja”. Pracujcie w parach.')),
-        h('a.btn.primary', { href: EXCEL.plik, download: '' }, ikona('download'), ' Pobierz Sondaze_zadanie_studenci.xlsx')),
-      h('p.lead', 'Wpisz wyniki z arkuszy. Od razu zobaczysz, czy się zgadzają. Poprawne wartości i wnioski pokażemy w omówieniu, a za każdy dobry wynik dostajesz punkty.'));
-    const TEMATY = { 'Arkusz 1': 'Paradoks dużych danych', 'Arkusz 2': 'Dobór kwotowy', 'Arkusz 3': 'Wagi i efekt schematu (sondaż o AI, N = 500)', 'Arkusz 4 · dla szybszych': 'Czyszczenie danych' };
+        h('div', h('h3', 'Plik do zadania'), h('p', 'Najpierw liczymy razem górną część arkusza. Potem sami robicie „Zadanie dla was” na dole arkusza: żółte komórki uzupełniacie formułami, a wyniki wpisujecie poniżej.')),
+        h('a.btn.primary', { href: EXCEL.plik, download: '' }, ikona('download'), ` Pobierz ${EXCEL.nazwaPliku}`)),
+      h('p.lead', 'Liczby sprawdzimy od razu. Odpowiedź na pytanie A/B/C i rozwiązanie pokażemy w omówieniu. Za każdy dobry wynik dostajesz punkty.'));
+    const TEMATY = { 'Arkusz 1': 'Paradoks dużych danych: wybory w USA 2016', 'Arkusz 2': 'Ważenie i efekt schematu Kisha: sondaż o pracy zdalnej (n = 400)' };
     const pola = [];
     for (const g of [...new Set(EXCEL.arkusze.map(a => a.g))]) {
       const pozycje = EXCEL.arkusze.filter(a => a.g === g).map(a => {
-        const inp = h('input', { inputmode: 'decimal', autocomplete: 'off', id: `excel-${a.id}`, 'aria-describedby': `excel-${a.id}-st`,
-          onchange: e => zapisz('excel', { [a.id]: e.target.value.trim() || null }) });
         const st = h('span.field-status', { id: `excel-${a.id}-st` });
         const wyj = h('p.note', { hidden: true });
+        if (a.typ === 'wybor') {
+          const fs = radio(`excel-${a.id}`, a.opcje, i => zapisz('excel', { [a.id]: i }), { legend: a.pytanie });
+          pola.push({ a, fs, st, wyj });
+          return h('div.field.sheet-field.sheet-choice', h('p.sheet-q', a.pytanie), fs, st, wyj);
+        }
+        const inp = h('input', { inputmode: 'decimal', autocomplete: 'off', id: `excel-${a.id}`, 'aria-describedby': `excel-${a.id}-st`,
+          onchange: e => zapisz('excel', { [a.id]: e.target.value.trim() || null }) });
         pola.push({ a, inp, st, wyj });
         return h('div.field.sheet-field', h('label', { for: `excel-${a.id}` }, a.pytanie), h('div.inline', inp, st), wyj);
       });
@@ -535,24 +540,36 @@ const STAGES = {
     const fx = formulyKrokPoKroku(FORMULY);
     let fxJawne = null;
     body.append(fx.el, h('div.actions', pokaz), kalk);
+    const wynikTekst = a => a.typ === 'wybor' ? '' : `Wynik: ${a.fmt === 'proc' ? pl(a.wynik, 1) + '%' : a.fmt === 'dec' ? pl(a.wynik, 2) : calk(a.wynik)}. `;
     return {
       update() {
         const m = moje('excel') || {};
         const j = jawne('excel');
-        let ok = 0;
-        for (const { a, inp, st, wyj } of pola) {
-          if (document.activeElement !== inp) inp.value = m[a.id] ?? '';
+        let ok = 0, gotowe = 0;
+        for (const { a, inp, fs, st, wyj } of pola) {
           const r = sprawdzExcel(a.id, m[a.id]);
           if (r) ok++;
-          st.className = `field-status ${r === true ? 'ok' : r === false ? 'bad' : ''}`;
-          clear(st, r === true ? [ikona('check'), ' dobrze'] : r === false ? [ikona('x'), ' jeszcze nie'] : '');
+          if (r != null) gotowe++;
+          if (fs) {
+            // A/B/C: wynik dopiero po omówieniu, żeby nie zgadywać do skutku
+            const wyb = m[a.id] == null ? null : Number(m[a.id]);
+            fs.sync(wyb, { zablokuj: j, dobra: j ? a.wynik : null });
+            clear(st, j ? (r ? [ikona('check'), ' dobrze'] : r === false ? [ikona('x'), ' źle'] : '') : (wyb != null ? 'zapisano' : ''));
+            st.className = `field-status ${j && r === true ? 'ok' : j && r === false ? 'bad' : ''}`;
+          } else {
+            if (document.activeElement !== inp) inp.value = m[a.id] ?? '';
+            st.className = `field-status ${r === true ? 'ok' : r === false ? 'bad' : ''}`;
+            clear(st, r === true ? [ikona('check'), ' dobrze'] : r === false ? [ikona('x'), ' jeszcze nie'] : '');
+          }
           wyj.hidden = !j;
-          if (j) wyj.textContent = `Wynik: ${a.fmt === 'proc' ? pl(a.wynik, 1) + '%' : a.fmt === 'dec' ? pl(a.wynik, 2) : calk(a.wynik)}. ${a.wyjasnienie}`;
+          if (j) wyj.textContent = `${wynikTekst(a)}${a.wyjasnienie}`;
         }
         if (pokaz) pokaz.hidden = j;
         if (j !== fxJawne) { fxJawne = j; fx.ustaw(j); }
         if (j && !kalk.firstChild) kalk.append(kalkulatorWag());
-        statusStopki(stopka, ok === EXCEL.arkusze.length, 'Wszystko się zgadza. Brawo!', `Poprawne: ${ok} z ${EXCEL.arkusze.length}.`);
+        statusStopki(stopka, j ? ok === EXCEL.arkusze.length : gotowe === EXCEL.arkusze.length,
+          j ? 'Wszystko się zgadza. Brawo!' : 'Wszystko wpisane. Czekamy na omówienie.',
+          j ? `Poprawne: ${ok} z ${EXCEL.arkusze.length}.` : `Wpisane: ${gotowe} z ${EXCEL.arkusze.length}.`);
       },
     };
   },
@@ -975,7 +992,7 @@ function kalkulatorWag() {
       h('p.note', 'Wagi przywracają strukturę populacji, ale im bardziej próba od niej odbiega, tym większe deff i mniejsze n efektywne.'));
   };
   licz();
-  return h('section.card', h('h3', 'Kalkulator wag'), h('p', 'Zmień skład próby i zobacz, jak reagują wagi, wynik ważony i deff. Startowe wartości są takie jak w arkuszu 3.'),
+  return h('section.card', h('h3', 'Kalkulator wag'), h('p', 'Zmień skład próby i zobacz, jak reagują wagi, wynik ważony i deff. Startowe wartości są takie jak w przykładzie z arkusza 2.'),
     suwaki.map(x => x.row), wyj);
 }
 

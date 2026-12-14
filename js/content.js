@@ -13,7 +13,7 @@ export const ETAPY = [
   { id: 'obciazenie', skrot: 'Obciążenie', nr: 4, krotko: '4', tytul: 'Który sondaż jest najbardziej obciążony?', czesc: 'Część 4 · Metody poprawy', czas: '3 min + symulacja',
     cel: 'Sprawdzić w symulatorze, że o obciążeniu decyduje sposób doboru, a nie wielkość próby.' },
   { id: 'excel', skrot: 'Excel', nr: '4b', krotko: '4b', tytul: 'Uratuj sondaż (Excel)', czesc: 'Część 4 · Metody poprawy', czas: 'ok. 15 min', forma: 'w parach',
-    cel: 'Policzyć samemu: wartość dużej próby (wzór Menga), kwoty, wagi, deff i wpływ czyszczenia danych.' },
+    cel: 'Policzyć samemu błąd dużej próby ze wzoru Menga oraz wagi, wynik ważony, deff i n efektywne.' },
   { id: 'flagi', skrot: 'Flagi', nr: 5, krotko: '5', tytul: 'Czerwone flagi', czesc: 'Część 5 · Przykładowe badanie', czas: '2 min',
     cel: 'Przeczytać doniesienie o sondażu jak metodolog: kto odpowiadał, jak zadano pytanie, czego brakuje.' },
   { id: 'projekt', skrot: 'Projekt ankiety', nr: 6, krotko: '6', tytul: 'Zaprojektuj ankietę', czesc: 'Część 6 · Projekt ankiety (główne zadanie)', czas: 'ok. 15 min', forma: 'w parach',
@@ -144,69 +144,75 @@ export const FLAGI = {
 
 /* ---------- Zadanie 4b: Excel „Uratuj sondaż” ---------- */
 export const EXCEL = {
-  plik: 'materialy/Sondaze_zadanie_studenci.xlsx',
+  plik: 'materialy/Zadania_Excel.xlsx',
+  nazwaPliku: 'Zadania_Excel.xlsx',
+  // Na stronę wpisujemy tylko wyniki z części „Zadanie dla was” na dole każdego arkusza.
+  // typ 'wybor': pytanie A/B/C, poprawność widać dopiero po omówieniu.
   arkusze: [
-    { id: 'a1', g: 'Arkusz 1', nazwa: 'Arkusz 1', temat: 'Paradoks dużych danych', pytanie: 'Ile „wart” jest milion odpowiedzi, gdy ρ = 0,005 i N = 30 mln? (n efektywne)', wynik: 1379, tol: 15, fmt: 'liczba', wyjasnienie: 'n efektywne = f/(1−f)/ρ², gdzie f = n/N. Przy ρ = 0,05 zostaje już tylko około 14 osób.' },
-    { id: 'a2', g: 'Arkusz 2', nazwa: 'Arkusz 2', temat: 'Dobór kwotowy', pytanie: 'Ilu ankiet brakuje łącznie do wypełnienia kwot (n = 1000)?', wynik: 331, tol: 0, fmt: 'liczba', wyjasnienie: 'Najwolniej zapełniają się kwoty osób 55+: mężczyźni 29%, kobiety 32% po trzech dniach.' },
-    { id: 'a3w', g: 'Arkusz 3', nazwa: 'Arkusz 3', temat: 'Wynik ważony', pytanie: 'Odsetek „tak” po ważeniu (w %)', wynik: 39.3, tol: 0.15, fmt: 'proc', wyjasnienie: 'Bez wag 53,0%, po ważeniu 39,3%. Dla porównania GUS: 39,8% osób w wieku 16–74 korzysta z AI.' },
-    { id: 'a3d', g: 'Arkusz 3', nazwa: 'Arkusz 3', temat: 'Efekt schematu', pytanie: 'deff Kisha (2 miejsca po przecinku)', wynik: 1.54, tol: 0.011, fmt: 'dec', wyjasnienie: 'deff = n·Σw²/(Σw)². Zróżnicowane wagi zwiększają wariancję.' },
-    { id: 'a3n', g: 'Arkusz 3', nazwa: 'Arkusz 3', temat: 'n efektywne', pytanie: 'n efektywne = n / deff (zaokrąglij do całości)', wynik: 324, tol: 2, fmt: 'liczba', wyjasnienie: '500 ankiet po ważeniu jest wartych około 324; margines błędu rośnie z ±4,4 do ±5,3 pkt proc.' },
-    { id: 'bonus', g: 'Arkusz 4 · dla szybszych', nazwa: 'Arkusz 4', temat: 'Czyszczenie danych', pytanie: 'Odsetek „tak” po usunięciu podejrzanych ankiet (w %)', wynik: 41.9, tol: 0.15, fmt: 'proc', wyjasnienie: 'Usuwamy 9 z 40 ankiet (speederzy, straightlining, test uwagi, duplikat): 55% spada do 41,9%.' },
+    { id: 'a1', g: 'Arkusz 1', nazwa: 'Arkusz 1', temat: 'Błąd szacunku (USA 2016)',
+      pytanie: 'Ile wynosi błąd szacunku w wyborach w USA 2016 przy 2,3 mln ankiet i ρ = −0,005? (komórka B25, w pkt proc.)',
+      wynik: 2.49, tol: 0.0101, fmt: 'dec', modul: true, ulamek: true,
+      wyjasnienie: '|ρ| · √((N − n) / n) · σ = 0,005 · √99 · 0,5 ≈ 0,0249, czyli ok. 2,49 pkt proc. Ponad 2 mln ankiet, a błąd jak w małej próbie losowej: decyduje ρ, a nie n.' },
+    { id: 'a2n', g: 'Arkusz 2', nazwa: 'Arkusz 2', temat: 'n efektywne',
+      pytanie: 'Efektywna liczebność próby n_eff = n / deff (komórka B31, zaokrąglij do całości)',
+      wynik: 242, tol: 1, fmt: 'liczba',
+      wyjasnienie: 'Wagi: młodsi 0,4 / 0,75 ≈ 0,53, starsi 0,6 / 0,25 = 2,4. deff = 400 · 661,3 / 400² ≈ 1,65, więc n_eff = 400 / 1,65 ≈ 242. Ważenie kosztuje: 400 ankiet jest wartych tyle, co ok. 242 z próby bez wag.' },
+    { id: 'a2w', g: 'Arkusz 2', nazwa: 'Arkusz 2', temat: 'Wpływ ważenia', typ: 'wybor',
+      pytanie: 'Jak ważenie wpłynęło na wynik ankiety o pracy zdalnej w porównaniu z wynikiem przed ważeniem (50,0%)?',
+      opcje: [
+        'A) Obniżyło wynik o 14 pkt proc. (do 36,0%), bo zmniejszyło nadreprezentację młodych',
+        'B) Podniosło wynik do 64,0%, bo młodzi pracują zdalnie rzadziej',
+        'C) Nie zmieniło wyniku, zmieniło tylko liczebność próby n_eff',
+      ],
+      wynik: 0,
+      wyjasnienie: 'Poprawna jest A. Młodsi (60% „tak”) to 75% ankiety, a tylko 40% populacji, więc dostają wagę 0,53; starsi (20% „tak”) dostają wagę 2,4. Po ważeniu: 144 / 400 = 36,0%, czyli o 14 pkt proc. mniej.' },
   ],
-  wniosek: 'Wagi wyrównały wiek, ale nie usuną samoselekcji wewnątrz grup wieku.',
+  wniosek: 'Ogromna próba z samoselekcją myli się jak mała próba losowa, a ważenie poprawia strukturę kosztem precyzji: deff rośnie, n_eff spada.',
 };
 
 /* ---------- Zadanie 4b: formuły krok po kroku (oznaczenia i komórki jak w pliku Excel) ---------- */
 // t: element wzoru (_{x} = indeks dolny), op: znak działania, wynik: lewa strona wzoru.
 // Wartości i formuły Excela uczestnik widzi dopiero po omówieniu, żeby nie dostać gotowych wyników.
 export const FORMULY = [
-  { id: 'meng', arkusz: 'Arkusz 1 · paradoks dużych danych', excel: '=MIN($A12;$B12/(1-$B12)/D$8^2)', uwaga: 'MIN pilnuje, żeby n efektywne nie przekroczyło n.', czesci: [
-    { t: 'n_{eff}', wynik: true, opis: 'efektywna liczebność: ilu osobom z prostej próby losowej odpowiada próba z samoselekcją.', wartosc: 'ok. 1379 osób przy milionie odpowiedzi i ρ = 0,005' },
+  { id: 'meng', arkusz: 'Arkusz 1 · błąd szacunku (slajd 10)', excel: '=ABS(B22)*B24*B23*100',
+    uwaga: 'Najpierw czynnik w B24: =PIERWIASTEK((B20-B21)/B21). Mnożymy przez 100, żeby mieć punkty procentowe.', czesci: [
+    { t: '|ȳ_{n} − Ȳ_{N}|', wynik: true, opis: 'błąd szacunku: o ile średnia z próby różni się od prawdziwej wartości w populacji (B25).', wartosc: '≈ 0,0249, czyli ok. 2,49 pkt proc.' },
     { op: '=' },
-    { t: 'f', opis: 'frakcja doboru f = n/N, czyli jaka część populacji odpowiedziała (kolumna B).', wartosc: '1 000 000 / 30 000 000 ≈ 0,033' },
-    { op: '/' },
-    { t: '(1 − f)', opis: 'część populacji, która nie odpowiedziała.', wartosc: '≈ 0,967' },
+    { t: '|ρ|', opis: 'siła samoselekcji: korelacja między udziałem w badaniu a badaną cechą (B22). Liczy się wartość bezwzględna.', wartosc: 'ρ = −0,005, więc |ρ| = 0,005' },
     { op: '·' },
-    { t: '1/ρ²', opis: 'kara za samoselekcję. ρ to korelacja między udziałem w badaniu a badaną cechą (wiersz 8). Im większe ρ, tym mniejsze n efektywne.', wartosc: 'ρ = 0,005, więc 1/ρ² = 40 000' },
-  ] },
-  { id: 'waga', arkusz: 'Arkusz 3 · waga grupy', excel: '=B7/E7', uwaga: 'Grupa, której w próbie jest za mało (p < P), dostaje wagę większą od 1.', czesci: [
-    { t: 'w_{h}', wynik: true, opis: 'waga każdej ankiety z grupy wieku h (kolumna F).', wartosc: '55+: 2,67; 35–54: 1,00; 18–34: 0,50' },
-    { op: '=' },
-    { t: 'P_{h}', opis: 'udział grupy w populacji, np. z GUS (kolumna B).', wartosc: '55+: 0,40' },
-    { op: '/' },
-    { t: 'p_{h}', opis: 'udział grupy w próbie: p_h = n_h / n (kolumna E).', wartosc: '55+: 75 / 500 = 0,15' },
-  ] },
-  { id: 'wazony', arkusz: 'Arkusz 3 · wynik ważony', excel: '=SUMA(I5:I7)/SUMA(G5:G7)', uwaga: 'Bez wag wychodzi 53,0%, bo w próbie jest za dużo młodych.', czesci: [
-    { t: 'ȳ_{w}', wynik: true, opis: 'odsetek „tak” po ważeniu.', wartosc: '196,25 / 500 = 39,3%' },
-    { op: '=' },
-    { t: 'Σ n_{h}·w_{h}·y_{h}', opis: 'suma kolumny I: ważona liczba odpowiedzi „tak”.', wartosc: '196,25' },
-    { op: '/' },
-    { t: 'Σ n_{h}·w_{h}', opis: 'suma kolumny G. Po poststratyfikacji wychodzi tyle, ile ankiet.', wartosc: '500' },
-  ] },
-  { id: 'deff', arkusz: 'Arkusz 3 · efekt schematu Kisha', excel: '=C8*SUMA(H5:H7)/SUMA(G5:G7)^2', uwaga: 'Im bardziej zróżnicowane wagi, tym większe deff.', czesci: [
-    { t: 'deff', wynik: true, opis: 'ile razy ważenie zwiększa wariancję wyniku w porównaniu z próbą bez wag.', wartosc: '1,54' },
-    { op: '=' },
-    { t: 'n', opis: 'liczba ankiet (komórka C8).', wartosc: '500' },
+    { t: '√((N − n) / n)', opis: 'czynnik wielkości próby: N to populacja (B20), n liczba ankiet (B21). Wpisz go w B24.', wartosc: '√((230 mln − 2,3 mln) / 2,3 mln) = √99 ≈ 9,95' },
     { op: '·' },
-    { t: 'Σ n_{h}·w_{h}²', opis: 'suma kolumny H.', wartosc: 'ok. 770,8' },
-    { op: '/' },
-    { t: '(Σ n_{h}·w_{h})²', opis: 'kwadrat sumy kolumny G.', wartosc: '500² = 250 000' },
+    { t: 'σ', opis: 'odchylenie standardowe badanej cechy w populacji (B23).', wartosc: '0,5' },
   ] },
-  { id: 'neff', arkusz: 'Arkusz 3 · n efektywne', excel: '=C8/B16', uwaga: '500 ankiet po ważeniu jest wartych tyle, co ok. 324 bez wag.', czesci: [
-    { t: 'n_{eff}', wynik: true, opis: 'ile ankiet bez wag dałoby taką samą precyzję.', wartosc: 'ok. 324' },
+  { id: 'waga', arkusz: 'Arkusz 2 · waga grupy (slajd 14)', excel: '=B8/E8',
+    uwaga: 'Najpierw udział w ankiecie, np. w E8: =C8/$C$9. Grupa, której w ankiecie jest za mało (p < P), dostaje wagę większą od 1.', czesci: [
+    { t: 'w_{i}', wynik: true, opis: 'waga każdej ankiety z grupy wieku i (kolumna F).', wartosc: 'przykład liczony razem: 18–34: 0,50; 35–54: 1,00; 55+: 2,67' },
     { op: '=' },
-    { t: 'n', opis: 'liczba ankiet.', wartosc: '500' },
+    { t: 'P_{i}', opis: 'udział grupy w populacji, z GUS (kolumna B).', wartosc: '55+: 0,40' },
     { op: '/' },
-    { t: 'deff', opis: 'efekt schematu z wiersza 16.', wartosc: '1,54' },
+    { t: 'p_{i}', opis: 'udział grupy w ankiecie: p_i = n_i / n (kolumna E).', wartosc: '55+: 75 / 500 = 0,15' },
   ] },
-  { id: 'margines', arkusz: 'Arkusz 3 · margines błędu po ważeniu', excel: '=1,96*PIERWIASTEK(B14*(1-B14)/B17)*100', uwaga: 'Przy samoselekcji margines i tak nie mówi nic o obciążeniu.', czesci: [
-    { t: 'MoE', wynik: true, opis: 'margines błędu 95% w punktach procentowych.', wartosc: '±5,3 pkt proc. (bez wag ±4,4)' },
+  { id: 'wazony', arkusz: 'Arkusz 2 · wynik ważony (slajd 14)', excel: '=SUMA.ILOCZYNÓW(C6:C8;F6:F8;D6:D8)/SUMA.ILOCZYNÓW(C6:C8;F6:F8)',
+    uwaga: 'Przed ważeniem wychodzi 53,0%, bo w ankiecie jest za dużo młodych.', czesci: [
+    { t: 'ȳ_{w}', wynik: true, opis: 'odsetek „tak” po ważeniu (B15).', wartosc: 'przykład liczony razem: 196,25 / 500 = 39,3%' },
     { op: '=' },
-    { t: '1,96', opis: 'wartość z rozkładu normalnego dla poziomu ufności 95%.', wartosc: '1,96' },
+    { t: 'Σ(n_{i}·w_{i}·y_{i})', opis: 'ważona liczba odpowiedzi „tak”: w każdej grupie liczba osób × waga × odsetek „tak”, potem suma.', wartosc: '196,25' },
+    { op: '/' },
+    { t: 'Σ(n_{i}·w_{i})', opis: 'suma wag wszystkich ankiet. Po poststratyfikacji wychodzi tyle, ile ankiet.', wartosc: '500' },
+  ] },
+  { id: 'deff', arkusz: 'Arkusz 2 · efekt schematu Kisha i n_eff (slajd 15)', excel: '=C9*SUMA.ILOCZYNÓW(C6:C8;F6:F8;F6:F8)/SUMA.ILOCZYNÓW(C6:C8;F6:F8)^2',
+    uwaga: 'n_eff w B18: =C9/B17. Im bardziej zróżnicowane wagi, tym większe deff i mniejsze n_eff.', czesci: [
+    { t: 'deff', wynik: true, opis: 'ile razy ważenie zwiększa wariancję wyniku w porównaniu z próbą bez wag (B17).', wartosc: 'przykład liczony razem: 1,54' },
+    { op: '=' },
+    { t: 'n', opis: 'liczba ankiet (C9).', wartosc: '500' },
     { op: '·' },
-    { t: '√(p_{w}(1 − p_{w}) / n_{eff})', opis: 'błąd standardowy odsetka. Po ważeniu bierzemy wynik ważony p_w i n efektywne zamiast n.', wartosc: '√(0,393 · 0,607 / 324) ≈ 0,027' },
-    { op: '·' },
-    { t: '100', opis: 'zamiana na punkty procentowe.', wartosc: '100' },
+    { t: 'Σ(n_{i}·w_{i}²)', opis: 'w każdej grupie liczba osób × waga do kwadratu, potem suma.', wartosc: 'ok. 770,8' },
+    { op: '/' },
+    { t: '(Σ n_{i}·w_{i})²', opis: 'kwadrat sumy wag.', wartosc: '500² = 250 000' },
+    { op: 'oraz' },
+    { t: 'n_{eff}', wynik: true, opis: 'efektywna liczebność próby: ilu ankietom bez wag odpowiada próba po ważeniu (B18).', wartosc: '500 / 1,54 ≈ 324' },
+    { op: '=' },
+    { t: 'n / deff', opis: 'liczba ankiet podzielona przez efekt schematu.', wartosc: '500 / 1,54' },
   ] },
 ];
 

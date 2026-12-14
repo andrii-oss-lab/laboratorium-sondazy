@@ -11,10 +11,15 @@ export const odsloniete = (stan, zad, item) => {
 
 export const sprawdzExcel = (id, wartosc) => {
   const a = EXCEL.arkusze.find(x => x.id === id);
+  if (!a || wartosc == null || wartosc === '') return null;
+  // pytanie A/B/C: zapisany numer opcji
+  if (a.typ === 'wybor') return Number(wartosc) === a.wynik;
   const v = parsujLiczbe(wartosc);
-  if (!a || !Number.isFinite(v)) return null;
-  // procenty można wpisać jako 39,3 albo 0,393
-  const kandydaci = a.fmt === 'proc' ? [v, v * 100] : [v];
+  if (!Number.isFinite(v)) return null;
+  // procenty i punkty procentowe można wpisać jako 39,3 albo 0,393
+  let kandydaci = a.fmt === 'proc' || a.ulamek ? [v, v * 100] : [v];
+  // błąd szacunku liczy się z |ρ|; wynik ze znakiem minus też jest dobry
+  if (a.modul) kandydaci = kandydaci.map(Math.abs);
   return kandydaci.some(x => Math.abs(x - a.wynik) <= a.tol);
 };
 
@@ -42,7 +47,7 @@ export function punkty(uid, odp = {}, stan = {}) {
     if (a.naj === 'A') suma += PKT.zadanie;
     if (a.min === 'C') suma += PKT.zadanie;
   }
-  // Zadanie 4b (Excel): po omówieniu 50 pkt za każdy poprawny wynik.
+  // Zadanie 4b (Excel): po omówieniu 50 pkt za każdy poprawny wynik i dobrą odpowiedź A/B/C.
   if (odsloniete(stan, 'excel')) {
     const a = odp.excel?.[uid] || {};
     for (const x of EXCEL.arkusze) if (sprawdzExcel(x.id, a[x.id])) suma += PKT.zadanie / 2;

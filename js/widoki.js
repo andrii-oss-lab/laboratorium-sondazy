@@ -102,17 +102,22 @@ const WIDOKI = {
     const u = ctx.uczestnicy || {};
     const n = Object.keys(odp).length;
     const jawne = odsloniete(ctx.stan, 'excel');
-    const wiersze = EXCEL.arkusze.map(a => ({ label: `${a.nazwa}: ${a.temat}`, value: Object.values(odp).filter(x => sprawdzExcel(a.id, x?.[a.id])).length }));
+    // pytanie A/B/C liczy się dopiero po omówieniu, żeby ekran nie zdradzał odpowiedzi
+    const widoczne = EXCEL.arkusze.filter(a => a.typ !== 'wybor' || jawne);
+    const wiersze = widoczne.map(a => ({ label: `${a.nazwa}: ${a.temat}`, value: Object.values(odp).filter(x => sprawdzExcel(a.id, x?.[a.id])).length }));
+    const wybor = EXCEL.arkusze.find(a => a.typ === 'wybor');
+    const glosy = wybor ? Object.values(odp).filter(x => x?.[wybor.id] != null).length : 0;
     const gotowi = Object.entries(odp)
-      .map(([uid, x]) => ({ nick: u[uid]?.nick || '?', ok: EXCEL.arkusze.filter(a => sprawdzExcel(a.id, x?.[a.id])).length }))
+      .map(([uid, x]) => ({ nick: u[uid]?.nick || '?', ok: widoczne.filter(a => sprawdzExcel(a.id, x?.[a.id])).length }))
       .sort((a, b) => b.ok - a.ok).slice(0, 8);
     return h('div.grid-2',
-      h('section.result-card', h('h3', `Poprawne wyniki (zgłosiło ${n})`), slupki(wiersze, { max: Math.max(1, n), format: v => `${v}` })),
+      h('section.result-card', h('h3', `Poprawne wyniki (zgłosiło ${n})`), slupki(wiersze, { max: Math.max(1, n), format: v => `${v}` }),
+        wybor && !jawne ? h('p.muted', `Pytanie A/B/C: odpowiedziało ${glosy}. Wynik pokażemy w omówieniu.`) : null),
       h('section.result-card',
-        h('h3', jawne ? 'Co pokazał Excel' : 'Najszybsze pary'),
+        h('h3', jawne ? 'Co pokazał Excel' : 'Najszybsze osoby'),
         jawne
           ? h('ul.plain', EXCEL.arkusze.map(a => h('li', h('b', `${a.temat}: `), a.wyjasnienie)), h('li.strong', EXCEL.wniosek))
-          : h('ol.leader', gotowi.map(g => h('li', h('span', g.nick), h('span', `${g.ok}/${EXCEL.arkusze.length}`))))));
+          : h('ol.leader', gotowi.map(g => h('li', h('span', g.nick), h('span', `${g.ok}/${widoczne.length}`))))));
   },
 
   projekt(ctx, { duzy }) {
@@ -255,8 +260,8 @@ export function opisZadania(id, ctx) {
         h('div.result-card.article', h('p.eyebrow', 'Fikcyjny przykład'), h('p.article-title', FLAGI.naglowek.map(span)), h('p', FLAGI.tresc.map(span))));
     }
     case 'excel': return h('div.stack',
-      h('p.task-lead', 'Plik pobieracie ze strony. Żółte komórki uzupełniacie formułami, a wyniki wpisujecie na stronie i od razu widzicie, czy się zgadzają. Pracujecie w parach.'),
-      h('div.grid-3', [['Arkusz 1', 'Paradoks dużych danych'], ['Arkusz 2', 'Dobór kwotowy'], ['Arkusz 3', 'Wagi i efekt schematu'], ['Arkusz 4 · dla szybszych', 'Czyszczenie danych']]
+      h('p.task-lead', 'Plik pobieracie ze strony. Najpierw liczymy razem, potem sami robicie „Zadanie dla was” i wpisujecie wyniki na stronie.'),
+      h('div.grid-3', [['Arkusz 1', 'Błąd szacunku: wybory w USA 2016'], ['Arkusz 2', 'Wagi, deff i n_eff: sondaż o pracy zdalnej']]
         .map(([a, b]) => h('div.result-card', h('p.eyebrow', a), h('h3', b)))));
     case 'projekt': {
       const st = ctx.stan || {};

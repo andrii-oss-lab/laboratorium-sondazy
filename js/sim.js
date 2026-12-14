@@ -1,4 +1,4 @@
-// Symulator sondaży. Populacja i parametry są zgodne z arkuszem 3 w Excelu:
+// Symulator sondaży. Populacja i parametry są zgodne z przykładem z arkusza 2 w Excelu:
 // udziały wieku 25/35/40%, korzystanie z AI 70/45/15%, więc prawda ≈ 39,3%.
 
 export const WIEK = ['18–34', '35–54', '55+'];
