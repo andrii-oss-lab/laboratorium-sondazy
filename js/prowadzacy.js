@@ -81,6 +81,11 @@ async function zaloguj(pokoj, pin, auto = false) {
 
 const ctx = () => ({ stan: P.stan, odp: P.odp, uczestnicy: P.uczestnicy, online: P.online });
 const aktualny = () => P.stan?.etap || 'start';
+// Etap oglądany w panelu. Klik na liście tylko go podgląda; uczestnicy i ekran przechodzą
+// dopiero po „Udostępnij wszystkim”. null = panel pokazuje etap udostępniony.
+let wybrany = null;
+const ogladany = () => wybrany || aktualny();
+const wybierz = id => { wybrany = id === aktualny() ? null : id; render(); };
 
 function szkielet() {
   document.body.classList.remove('joining');
@@ -145,16 +150,17 @@ function renderEtapy() {
   const online = Object.keys(P.online || {}).length;
   clear(nav, h('p.eyebrow', `Online: ${online} · zapisanych: ${Object.keys(P.uczestnicy || {}).length}`),
     h('ol.p-list', ETAPY.map(e => {
-      const cur = aktualny() === e.id;
+      const cur = ogladany() === e.id;
+      const live = aktualny() === e.id;
       const otw = !!P.stan?.otwarte?.[e.id];
-      return h(`li${cur ? '.current' : ''}`,
-        h('button.p-stage', { type: 'button', id: `p-st-${e.id}`, 'aria-current': cur ? 'step' : null, onclick: () => otworz(e.id) },
+      return h(`li${cur ? '.current' : ''}${live ? '.live' : ''}`,
+        h('button.p-stage', { type: 'button', id: `p-st-${e.id}`, 'aria-current': cur ? 'step' : null, onclick: () => wybierz(e.id) },
           h('span.step-num', e.nr ? e.krotko : '•'),
           h('span.p-stage-name', e.tytul),
           h('span.p-count', { title: 'Liczba odpowiedzi' }, `${liczbaOdp(e.id)}`)),
-        h('span.p-flags', otw ? 'otwarte' : 'zamknięte', odsloniete(P.stan, e.id) ? ' · odsłonięte' : ''));
+        h('span.p-flags', live ? h('span.chip.live', 'u wszystkich') : null, live ? ' ' : null, otw ? 'otwarte' : 'zamknięte', odsloniete(P.stan, e.id) ? ' · odsłonięte' : ''));
     })),
-    h('p.small.muted', 'Kliknięcie etapu otwiera go uczestnikom i przełącza ich widok (jeśli „Podążaj za prowadzącym” jest włączone).'));
+    h('p.small.muted', 'Kliknięcie etapu tylko go podgląda u ciebie. Uczestnicy i ekran przechodzą dopiero po „Udostępnij wszystkim”.'));
 }
 
 const otworz = id => P.db.update('stan', { etap: id, [`otwarte/${id}`]: true });
@@ -162,8 +168,9 @@ const przelacz = (sciezka, wartosc) => P.db.set(`stan/odsloniete/${sciezka}`, wa
 
 function renderGlowny() {
   const box = $('#p-main');
-  const id = aktualny();
+  const id = ogladany();
   const e = etap(id);
+  const udostepnione = id === aktualny();
   const prev = box.querySelector('.p-preview-body');
   const scroll = prev?.scrollTop;
   // szybkie przejście do poprzedniego i następnego etapu
@@ -173,9 +180,14 @@ function renderGlowny() {
   clear(box,
     h('header.p-head',
       h('div.p-nav',
-        wstecz ? h('button.btn.small.ghost', { type: 'button', onclick: () => otworz(wstecz.id), title: etapLabel(wstecz.id) }, `← ${nazwa(wstecz)}`) : h('span'),
-        dalej ? h('button.btn.small.primary', { type: 'button', onclick: () => otworz(dalej.id), title: etapLabel(dalej.id) }, `Dalej: ${nazwa(dalej)} →`) : null),
-      h('p.eyebrow', e.czesc), h('h2', etapLabel(id)), h('p.note', NOTATKI[id] || '')),
+        wstecz ? h('button.btn.small.ghost', { type: 'button', onclick: () => wybierz(wstecz.id), title: etapLabel(wstecz.id) }, `← ${nazwa(wstecz)}`) : h('span'),
+        dalej ? h('button.btn.small.ghost', { type: 'button', onclick: () => wybierz(dalej.id), title: etapLabel(dalej.id) }, `${nazwa(dalej)} →`) : null),
+      h('p.eyebrow', e.czesc), h('h2', etapLabel(id)),
+      h('div.p-share', udostepnione
+        ? h('p.p-share-on', ikona('eye'), ' Udostępnione: uczestnicy i ekran są teraz na tym etapie.')
+        : [h('button.btn.primary#p-udostepnij', { type: 'button', onclick: () => { wybrany = null; otworz(id); } }, ikona('send'), ' Udostępnij wszystkim'),
+          h('span.muted.small', `Teraz u wszystkich: ${etapLabel(aktualny())}`)]),
+      h('p.note', NOTATKI[id] || '')),
     h('div.p-controls', sterowanie(id)),
     h('section.card.p-preview', h('h3', 'Podgląd wyników (tak samo na ekranie)'), h('div.p-preview-body', wynikiEtapu(id, ctx(), { duzy: false }))));
   if (scroll) box.querySelector('.p-preview-body').scrollTop = scroll;
@@ -190,7 +202,7 @@ function przyciskOdslon(sciezka, label) {
 function sterowanie(id) {
   const st = P.stan || {};
   switch (id) {
-    case 'start': return h('p.muted', `Online: ${Object.keys(P.online || {}).length}. Gdy wszyscy dołączą, kliknij Zadanie 1.`);
+    case 'start': return h('p.muted', `Online: ${Object.keys(P.online || {}).length}. Gdy wszyscy dołączą, wybierz Zadanie 1 i kliknij „Udostępnij wszystkim”.`);
     case 'powrot': return null;
     case 'liczby': return h('div.actions', LICZBY.pytania.map(q => przyciskOdslon(`liczby/${q.id}`, `Odpowiedź ${q.id}`)));
     case 'couper': return h('div.actions', KLASYFIKACJA.map(c => przyciskOdslon(`couper/${c.id}`, c.id)), h('button.btn.small.ghost', { type: 'button', onclick: () => P.db.update('stan/odsloniete', Object.fromEntries(KLASYFIKACJA.map(c => [`couper/${c.id}`, true]))) }, 'Wszystkie'));
@@ -226,7 +238,12 @@ function sterowanie(id) {
 }
 
 /* ───────────── quiz ───────────── */
-const startPytanie = i => P.db.update('stan', { quiz: { idx: i, qid: quizId(i), faza: 'pytanie', czas: QUIZ[i].czas }, [`quizStarty/${quizId(i)}`]: TS });
+// start pytania udostępnia też quiz wszystkim, jeśli jeszcze nie jest udostępniony
+const startPytanie = i => {
+  const udostepnij = aktualny() !== 'quiz' ? { etap: 'quiz', 'otwarte/quiz': true } : {};
+  if (udostepnij.etap) wybrany = null;
+  return P.db.update('stan', { ...udostepnij, quiz: { idx: i, qid: quizId(i), faza: 'pytanie', czas: QUIZ[i].czas }, [`quizStarty/${quizId(i)}`]: TS });
+};
 const ustawFaze = f => P.db.set('stan/quiz/faza', f);
 let auto = store.get('lab-quiz-auto', true);
 
@@ -329,6 +346,7 @@ async function wyczysc() {
   if (P.db.wyczysc) { await P.db.wyczysc(); }
   else for (const k of ['odpowiedzi', 'uczestnicy', 'online', 'asystent']) await P.db.remove(k);
   await P.db.set('stan', { etap: 'start', otwarte: { start: true }, ekran: 'auto' });
+  wybrany = null;
   toast('Pokój wyczyszczony.', 'ok');
 }
 

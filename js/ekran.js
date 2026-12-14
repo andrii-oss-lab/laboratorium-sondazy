@@ -57,7 +57,7 @@ async function render() {
   if (tryb === 'ranking') return clear(main, h('section.screen-view', h('p.eyebrow', 'Ranking'), h('h1', 'Najlepsze wyniki'), tablicaWynikow(ctx(), 10)));
   const e = etap(id);
   clear(main, h('section.screen-view',
-    h('header.screen-head', h('p.eyebrow', `${e.czesc}${e.forma ? ' · ' + e.forma : ''}`), ikonaEtapu(id, 'big'), h('h1', etapLabel(id)), id === 'quiz' && st.quiz?.faza === 'pytanie' ? h('p#s-timer.timer.big') : null),
+    h('header.screen-head', h('p.eyebrow', e.czesc), ikonaEtapu(id, 'big'), h('h1', etapLabel(id)), id === 'quiz' && st.quiz?.faza === 'pytanie' ? h('p#s-timer.timer.big') : null),
     opisZadania(id, ctx()),
     wynikiEtapu(id, ctx(), { duzy: true })));
 }

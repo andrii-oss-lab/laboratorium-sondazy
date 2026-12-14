@@ -221,7 +221,7 @@ function idz(id, { cicho = false } = {}) {
       h('div.stage-head-text',
         h('p.eyebrow', e.czesc),
         tytul,
-        h('p.meta', e.forma ? h('span.chip', e.forma) : null,
+        h('p.meta',
           !S.solo && stan().etap === id ? h('span.chip.live', 'teraz na zajęciach') : null),
         e.cel ? h('p.goal', h('b', 'Po co: '), e.cel) : null)),
     body, stopka));
@@ -284,7 +284,7 @@ const STAGES = {
           h('li', 'Odpowiedzi odsłaniają prowadzący. Za dobre odpowiedzi i za projekt ankiety dostajesz punkty, a na końcu jest ranking.'),
           h('li', 'W panelu „Asystent AI” możesz zapytać o pojęcia z prezentacji.'))),
       h('section.card', h('h3', 'Zadania na dziś'),
-        h('ul.start-list', zadania.map(e => h('li', h('span.start-nr', e.krotko), h('span', h('b', e.tytul), e.forma ? h('span.muted', ` · ${e.forma}`) : null))))));
+        h('ul.start-list', zadania.map(e => h('li', h('span.start-nr', e.krotko), h('span', h('b', e.tytul)))))));
     return {
       update() {
         statusStopki(stopka, true, S.solo ? 'Wybierz zadanie z paska u góry.' : 'Czekamy na start. Zadanie 1 otworzy się samo.', '');
