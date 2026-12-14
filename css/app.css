@@ -346,6 +346,10 @@ p.good { background: var(--mint); padding: 10px 12px; border-radius: 8px; color:
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip-btn { font: 13px var(--font); padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: #fff; color: var(--soft); cursor: pointer; }
 .chip-btn:hover { border-color: var(--green); color: var(--green-d); }
+.chips[hidden] { display: none; }
+/* pierwiastek w odpowiedziach asystenta: kreska nad całym wyrażeniem */
+.sqrt { white-space: nowrap; }
+.sqrt .rad { border-top: 1.5px solid currentColor; padding: 1px 2px 0; margin-left: 1px; }
 .chat-form { display: flex; gap: 8px; align-items: flex-end; }
 .chat-form textarea { min-height: 44px; }
 .chat-form .btn { flex: none; padding: 0 14px; }
