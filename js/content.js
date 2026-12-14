@@ -16,12 +16,10 @@ export const ETAPY = [
     cel: 'Policzyć samemu błąd dużej próby ze wzoru Menga oraz wagi, wynik ważony, deff i n efektywne.' },
   { id: 'flagi', skrot: 'Flagi', nr: 5, krotko: '5', tytul: 'Czerwone flagi', czesc: 'Część 5 · Przykładowe badanie', czas: '2 min',
     cel: 'Przeczytać doniesienie o sondażu jak metodolog: kto odpowiadał, jak zadano pytanie, czego brakuje.' },
-  { id: 'projekt', skrot: 'Projekt ankiety', nr: 6, krotko: '6', tytul: 'Zaprojektuj ankietę', czesc: 'Część 6 · Projekt ankiety (główne zadanie)', czas: 'ok. 15 min', forma: 'w parach',
-    cel: 'Przejść drogę od celu do gotowej ankiety: dobór próby, pytania na różnych skalach i kolejność bloków.' },
-  { id: 'ai', skrot: 'AI', nr: 7, krotko: '7', tytul: 'AI w ankiecie: pomaga czy szkodzi?', czesc: 'Część 7 · Extra: AI w sondażach', czas: '90 s',
-    cel: 'Odróżnić rozsądne użycie AI w badaniu od takiego, które psuje dane.' },
-  { id: 'quiz', skrot: 'Quiz', nr: 8, krotko: '8', tytul: 'Quiz', czesc: 'Część 8 · Quiz i podsumowanie', czas: '6 min',
+  { id: 'quiz', skrot: 'Quiz', nr: 6, krotko: '6', tytul: 'Quiz', czesc: 'Część 8 · Quiz i podsumowanie', czas: '6 min',
     cel: 'Powtórzyć najważniejsze pojęcia i wyłapać błędy w pytaniach ankietowych.' },
+  { id: 'projekt', skrot: 'Projekt ankiety', nr: 7, krotko: '7', tytul: 'Zaprojektuj ankietę', czesc: 'Na koniec · Jeśli starczy czasu', czas: 'do końca zajęć',
+    cel: 'Przejść drogę od celu do gotowej ankiety: dobór próby, pytania na różnych skalach i kolejność bloków.' },
   { id: 'powrot', skrot: 'Koniec', krotko: 'Koniec', tytul: 'Koniec: Twój wynik i najważniejszy wniosek', czesc: 'Część 8 · Podsumowanie', czas: '2 min',
     cel: 'Zobaczyć ranking i zapamiętać jedno zdanie z zajęć.' },
 ];
@@ -216,7 +214,7 @@ export const FORMULY = [
   ] },
 ];
 
-/* ---------- Zadanie 6: Zaprojektuj ankietę (główne zadanie, w parach) ---------- */
+/* ---------- Zadanie 7: Zaprojektuj ankietę (na koniec, jeśli starczy czasu) ---------- */
 export const PROJEKT = {
   tematy: [
     { id: 't1', t: 'Dojazdy na uczelnię', opis: 'jak studenci dojeżdżają i ile czasu im to zajmuje', cel: 'np. Poznać, jak studenci UEP dojeżdżają na zajęcia i co skróciłoby ich dojazd.' },
@@ -237,7 +235,7 @@ export const PROJEKT = {
   ],
 };
 
-/* ---------- Zadanie 6, krok 4: kolejność bloków ankiety ---------- */
+/* ---------- Zadanie 7, krok 4: kolejność bloków ankiety ---------- */
 export const KOLEJNOSC = {
   bloki: [
     { id: 'wstep', t: 'Wstęp: cel badania, czas wypełniania, anonimowość, informacja RODO' },
@@ -251,7 +249,7 @@ export const KOLEJNOSC = {
 };
 export const kolejnoscPoprawna = KOLEJNOSC.bloki.map(b => b.id);
 
-/* ---------- Zadanie 7: AI w ankiecie (jak na slajdzie o AI) ---------- */
+/* ---------- AI w ankiecie: zadanie wyłączone z zajęć (nie ma go w ETAPY) ---------- */
 export const AI_ANKIETA = {
   opcje: ['Pomaga', 'Szkodzi'],
   sytuacje: [
@@ -263,7 +261,7 @@ export const AI_ANKIETA = {
   ],
 };
 
-/* ---------- Zadanie 8: quiz (te same pytania co w pliku do Kahoota) ----------
+/* ---------- Zadanie 6: quiz (te same pytania co w pliku do Kahoota) ----------
    4 pytania z teorii i 4 typu „co jest źle w tym pytaniu?” (błędy ze slajdu „Najczęstsze błędy”). */
 export const QUIZ = [
   { q: 'Które badanie online jest probabilistyczne?', a: ['Link udostępniony na grupie roku', 'Panel opt-in z punktami za ankiety', 'Losowa próba z PESEL, login w liście', 'Sonda na portalu informacyjnym'], ok: 2, czas: 20 },
@@ -283,7 +281,7 @@ export const CIEKAWOSTKI = [
   { id: 'meng', etap: 'zrodla', tytul: 'Paradoks dużych danych', tekst: 'USA 2016: przy ρ ≈ −0,005 aż 2,3 mln odpowiedzi daje taki błąd jak losowa próba ok. 400 osób (Meng, 2018).' },
   { id: 'facebook', etap: 'flagi', tytul: '250 tysięcy = 10 osób', tekst: 'Przy szacowaniu odsetka zaszczepionych 250 tys. odpowiedzi tygodniowo z Facebooka było wartych tyle, co 10 losowo wybranych osób (Bradley i in., 2021).' },
   { id: 'okret', etap: 'zrodla', tytul: 'Licencja na okręt podwodny', tekst: '12% badanych opt-in poniżej 30 lat zadeklarowało licencję na atomowy okręt podwodny. W rzeczywistości to praktycznie zero (Pew, 2024).' },
-  { id: 'bot', etap: 'ai', tytul: 'Agent AI jako respondent', tekst: 'Agent oparty na LLM zdał 99,8% standardowych testów uwagi w 6000 prób (Westwood, 2025). Skala zagrożenia jest sporna.' },
+  { id: 'bot', etap: 'zrodla', tytul: 'Agent AI jako respondent', tekst: 'Agent oparty na LLM zdał 99,8% standardowych testów uwagi w 6000 prób (Westwood, 2025). Skala zagrożenia jest sporna.' },
   { id: 'xbox', etap: 'obciazenie', tytul: 'Sondaż na Xboxie', tekst: '93% mężczyzn i 65% osób w wieku 18–29 lat, a mimo to po MRP prognozy wyborów 2012 były porównywalne z tradycyjnymi sondażami (Wang i in., 2015).' },
   { id: 'pew', etap: 'obciazenie', tytul: 'Panele losowe vs opt-in', tekst: 'Średni błąd na 28 wskaźnikach: 2,6 pkt proc. w panelach probabilistycznych i 5,8 w próbach opt-in, przy tej samej metodzie ważenia (Pew, 2023).' },
   { id: 'cbos', etap: 'flagi', tytul: 'CBOS 2025', tekst: 'Surowe dane z próby PESEL dawały Trzaskowskiemu 29,5%, z telefonicznej 38,7%. Po ważeniu i imputacji 32,7%, wynik wyborów 31,4% (Sadowski i Batorski, 2025).' },

@@ -95,7 +95,7 @@ export function scenaQuizu(ctx, { duzy = true, anim = true } = {}) {
   root.tick = () => {};
   if (!q || q.faza == null) {
     const online = h('p.g-sub');
-    root.append(h('div.g-lobby', h('p.g-kicker', 'Zadanie 8'), h('h2.g-title', 'Quiz'),
+    root.append(h('div.g-lobby', h('p.g-kicker', 'Zadanie 6'), h('h2.g-title', 'Quiz'),
       h('p.g-sub', `${QUIZ.length} pytań ze wszystkich części prezentacji`),
       h('div.tiles.mini', [0, 1, 2, 3].map(i => h(`span.tile.t${i}`, { style: `--d:${i * 70}ms` }, h('span.tile-shape', ksztalt(i))))),
       h('p.g-sub', 'Odpowiadacie na swoich urządzeniach. Dobra i szybka odpowiedź: od 500 do 1000 punktów.'), online));

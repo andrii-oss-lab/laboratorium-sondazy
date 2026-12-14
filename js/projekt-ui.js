@@ -1,4 +1,4 @@
-// Zadanie 6 „Zaprojektuj ankietę”: wspólne elementy dla uczestnika, ekranu i panelu.
+// Zadanie 7 „Zaprojektuj ankietę”: wspólne elementy dla uczestnika, ekranu i panelu.
 // Projekt w bazie: { temat, cel, pop, dobor, opis, pyt: { nom|por|licz|otw: { q, a } }, kolej, wyslano }
 
 import { h, ikona } from './ui.js';

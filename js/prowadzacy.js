@@ -16,15 +16,14 @@ const main = $('#main');
 const NOTATKI = {
   start: 'Slajd 2 „Dołączcie”: ekran pokazuje QR i listę osób online. Gdy większość dołączy, przechodzimy do agendy, a po slajdzie 4 klikamy Zadanie 1.',
   liczby: 'Czytamy pytanie A, sala głosuje, odsłaniamy. Tak samo B i C. Wniosek: co piąty dorosły nie korzysta regularnie z internetu, więc sondaż wyłącznie online pomija go z definicji (błąd pokrycia).',
-  couper: 'Pary mają 2 minuty. Odsłaniamy A–F po kolei i pytamy salę przed każdym kliknięciem. Pułapki: C (kwoty nie zmieniają typu), D (tylko studenci UEP), E (tylko odwiedzający sklep).',
+  couper: '2 minuty na odpowiedzi. Odsłaniamy A–F po kolei i pytamy salę przed każdym kliknięciem. Pułapki: C (kwoty nie zmieniają typu), D (tylko studenci UEP), E (tylko odwiedzający sklep).',
   zrodla: 'Czytamy po kolei, sala odpowiada, odsłaniamy. 1 pokrycie, 2 dobór, 3 braki odpowiedzi, 4 i 5 pomiar.',
   obciazenie: 'Głosowanie, potem odsłonięcie A → B → C. Następnie wszyscy klikają „Przeprowadź trzy sondaże”: na ekranie widać kropki całej sali. A trafia zawsze w to samo, ale złe miejsce.',
   flagi: '90 sekund na szukanie. Zbieramy pomysły z sali, potem odsłaniamy flagi. Bonus: populacja w nagłówku, brak struktury próby, brak marginesu błędu.',
-  projekt: 'Główne zadanie, slajd 23, po slajdach „Narzędzia”, „Etapy” i „Najczęstsze błędy” (20–22). Pary mają ok. 15 minut na cztery kroki. Na ekranie widać postęp i tematy. Chodzimy po sali i pomagamy. Ok. 5 minut przed końcem wybierz 3–4 wysłane projekty: „Pokaż na ekranie” omawia jeden, „Do galerii” zbiera kilka. Sala od razu głosuje na stronie (minuta), potem „Pokaż wyniki głosowania”. Najlepszy projekt dostaje +200 pkt.',
-  ai: 'Po slajdzie „AI w sondażach”. 90 sekund. Pomaga: pretest pytań, kodowanie odpowiedzi otwartych z kontrolą, tłumaczenie z przeglądem (TRAPD w ESS). Szkodzi: syntetyczni respondenci i odpowiedzi wklejane z czatu.',
-  quiz: 'Osiem pytań bez limitu graczy: cztery z teorii i cztery „co jest źle w tym pytaniu”. Po każdym krótko komentujemy, zwłaszcza wagę 2,67 i błędy w pytaniach.',
+  projekt: 'Zadanie 7, jeśli starczy czasu: slajd 26, po quizie i podsumowaniu. Studenci pracują do końca zajęć, a na ekranie widać postęp i tematy. Chodzimy po sali i pomagamy. Jeśli zostanie kilka minut, wybierz 3–4 wysłane projekty: „Pokaż na ekranie” omawia jeden, „Do galerii” zbiera kilka, sala głosuje na stronie (minuta), potem „Pokaż wyniki głosowania”. Na samym końcu kliknij etap Koniec.',
+  quiz: 'Zadanie 6, slajd 24, po slajdzie o AI. Osiem pytań bez limitu graczy: cztery z teorii i cztery „co jest źle w tym pytaniu”. Po każdym krótko komentujemy, zwłaszcza wagę 2,67 i błędy w pytaniach.',
   excel: 'Po zadaniu 4 (slajd 16). Dwa arkusze w pliku Zadania_Excel.xlsx. Najpierw liczymy razem górną część arkusza w Excelu na projektorze, potem chwila, żeby sala sama zrobiła „Zadanie dla was” i wpisała wyniki na stronie (liczby sprawdzają się od razu, pytanie A/B/C dopiero po omówieniu). Na koniec kliknij „Wyniki i omówienie” i pokażcie rozwiązanie. Klucz: arkusz 1, B25 = 2,49 pkt proc. (2,48–2,50); arkusz 2, B31: n_eff = 242; pytanie A/B/C: A (po ważeniu 36,0%). Za każdy dobry wynik jest 50 pkt.',
-  powrot: 'Slajd „Podsumowanie”: ekran pokazuje ranking i najważniejsze zdanie z zajęć. Po zajęciach: Eksport wyników i Wyczyść pokój.',
+  powrot: 'Na samym końcu zajęć (po projekcie, jeśli był czas): ekran pokazuje ranking i najważniejsze zdanie z zajęć. Po zajęciach: Eksport wyników i Wyczyść pokój.',
 };
 
 init();
@@ -229,7 +228,7 @@ function sterowanie(id) {
             v?.wyslano ? h('span.chip.ok', 'wysłany') : null,
             h('button.btn.small.ghost', { type: 'button', 'aria-pressed': String(st.pokaz?.projekt === uid), onclick: () => P.db.set('stan/pokaz/projekt', st.pokaz?.projekt === uid ? null : uid) }, st.pokaz?.projekt === uid ? 'Na ekranie' : 'Pokaż na ekranie'),
             h(`button.btn.small.${gal[uid] ? 'primary' : 'ghost'}`, { type: 'button', 'aria-pressed': String(!!gal[uid]), onclick: () => P.db.set(`stan/galeria/${uid}`, gal[uid] ? null : true) }, gal[uid] ? 'W galerii' : 'Do galerii'));
-        })) : h('p.muted', 'Pary jeszcze nic nie zapisały.')];
+        })) : h('p.muted', 'Nikt jeszcze nic nie zapisał.')];
     }
     case 'ai': return h('div.actions', przyciskOdslon(id, 'Odpowiedź'));
     case 'quiz': return sterowanieQuizu();

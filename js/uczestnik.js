@@ -788,7 +788,7 @@ const STAGES = {
       box.classList.toggle('anim', k !== klucz);
       klucz = k; wybrano = mojaOdp?.a ?? null; ring = null;
       if (!q || q.faza == null) {
-        clear(box, h('div.g-lobby', h('p.g-kicker', 'Zadanie 8'), h('p.g-title', 'Quiz'),
+        clear(box, h('div.g-lobby', h('p.g-kicker', 'Zadanie 6'), h('p.g-title', 'Quiz'),
           h('div.tiles.mini', [0, 1, 2, 3].map(i => kafelek(i, ''))),
           h('p.g-sub', `${QUIZ.length} pytań ze wszystkich części prezentacji. Liczy się poprawność i szybkość: od 500 do 1000 punktów.`),
           h('p.g-me', 'Grasz jako ', h('b', S.nick || 'Ty'), '. Czekamy, aż prowadzący rozpocznie quiz.')));

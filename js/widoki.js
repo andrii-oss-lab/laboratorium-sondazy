@@ -138,7 +138,7 @@ const WIDOKI = {
         h('p.task-lead', wynik ? 'Wyniki głosowania' : `Głosujcie na stronie: który projekt jest najlepszy? Oddane głosy: ${glosy.length}`),
         h(`div.proj-grid${gal.length > 2 ? '.trzy' : ''}`, gal.map(u => kartaProjektu(odp[u], { nick: nick(u), duzy: duzy ? 'sredni' : false, glosy: wynik ? licz(u) : null, wygrany: wynik && max > 0 && licz(u) === max }))));
     }
-    // 3) postęp pracy w parach
+    // 3) postęp pracy nad projektami
     const lista = Object.values(odp);
     const n = lista.length;
     const wyslane = lista.filter(v => v?.wyslano).length;
