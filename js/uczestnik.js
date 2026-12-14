@@ -323,7 +323,7 @@ const STAGES = {
   couper(body, stopka) {
     const mapaBox = h('div');
     body.append(
-      h('p.lead', 'Dla każdego badania: probabilistyczne czy nie? Który typ według Coupera (1–8)? Pracujcie w parach.'),
+      h('p.lead', 'Dla każdego badania: probabilistyczne czy nie? Który typ według Coupera (1–8)?'),
       h('details.cheat', { open: true }, h('summary', 'Ściąga: typologia Coupera (2000). Po omówieniu badania pojawią się na mapie.'), mapaBox));
     const wiersze = KLASYFIKACJA.map(c => {
       const prob = radio(`z2p-${c.id}`, ['Probabilistyczne', 'Nieprobabilistyczne'], i => zapisz('couper', { [`${c.id}/p`]: i === 0 }), { legend: `Badanie ${c.id}: rodzaj doboru`, klasa: 'seg' });
@@ -557,11 +557,17 @@ const STAGES = {
           h('button.btn.small.ghost', { type: 'button', onclick: () => zapytajAsystenta(`Utknąłem w zadaniu z Excela (${g}: ${temat}). Jak to policzyć krok po kroku?`) }, ikona('chat'), ' Podpowiedź')),
         h('div.sheet-grid', pozycje)));
     }
-    const pokaz = S.solo ? h('button.btn.ghost', { type: 'button', onclick: () => zapisz('excel', { pokaz: true }) }, 'Pokaż omówienie') : null;
+    // tryb samodzielny: uczestnik sam odsłania odpowiedzi i może zacząć zadanie od nowa
+    const pokaz = S.solo ? h('button.btn.ghost', { type: 'button', onclick: () => zapisz('excel', { pokaz: true }) }, 'Pokaż poprawne odpowiedzi') : null;
+    const odNowa = S.solo ? h('button.btn.ghost', { type: 'button', hidden: true, onclick: () => {
+      for (const k of Object.keys(zleLiczby)) delete zleLiczby[k];
+      for (const p of pola) if (p.inp) p.inp.value = '';
+      ustaw('excel', null);
+    } }, 'Zacznij od nowa') : null;
     const kalk = h('div');
     const fx = formulyKrokPoKroku(FORMULY);
     let fxJawne = null;
-    body.append(fx.el, h('div.actions', pokaz), kalk);
+    body.append(fx.el, h('div.actions', pokaz, odNowa), kalk);
     return {
       update() {
         const m = moje('excel') || {};
@@ -588,8 +594,10 @@ const STAGES = {
             h('p.sheet-answer-why', h('b', 'Jak to policzyć: '), wzor(a.wyjasnienie)));
         }
         if (pokaz) pokaz.hidden = j;
+        if (odNowa) odNowa.hidden = !j;
         if (j !== fxJawne) { fxJawne = j; fx.ustaw(j); }
         if (j && !kalk.firstChild) kalk.append(kalkulatorWag());
+        if (!j && kalk.firstChild) clear(kalk);
         statusStopki(stopka, j ? ok === EXCEL.arkusze.length : gotowe === EXCEL.arkusze.length,
           j ? 'Wszystko się zgadza. Brawo!' : 'Wszystko wpisane. Czekamy na omówienie.',
           j ? `Poprawne: ${ok} z ${EXCEL.arkusze.length}.` : `Wpisane: ${gotowe} z ${EXCEL.arkusze.length}.`);
@@ -604,7 +612,7 @@ const STAGES = {
     const deb = {};
     const zapiszTekst = (k, v) => { (deb[k] = deb[k] || debounce(val => zapiszP({ [k]: val }), 500))(v); };
     const krok = (n, tytul, ...kids) => h('section.card.proj-step', h('h3', h('span.tag', String(n)), ' ', tytul), kids);
-    body.append(h('p.lead', 'W parach zaprojektujcie krótką ankietę: cztery kroki. Wszystko zapisuje się samo, a na końcu kliknijcie „Wyślij projekt”. Prowadzący pokażą wybrane projekty na ekranie, a sala zagłosuje na najlepszy.'));
+    body.append(h('p.lead', 'Zaprojektujcie krótką ankietę: cztery kroki. Wszystko zapisuje się samo, a na końcu kliknijcie „Wyślij projekt”. Prowadzący pokażą wybrane projekty na ekranie, a sala zagłosuje na najlepszy.'));
 
     // Krok 1: temat i cel
     const cel = h('textarea#proj-cel', { rows: 2, maxLength: 200, placeholder: 'Cel badania: co chcecie sprawdzić?', oninput: e => zapiszTekst('cel', e.target.value) });

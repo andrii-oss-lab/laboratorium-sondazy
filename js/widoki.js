@@ -242,7 +242,7 @@ export function opisZadania(id, ctx) {
     case 'couper': {
       const przyp = {};
       KLASYFIKACJA.forEach(c => { if (odsloniete(ctx.stan, 'couper', c.id)) (przyp[c.typ] = przyp[c.typ] || []).push(c.id); });
-      return h('div.stack', h('p.task-lead', 'W parach: probabilistyczne czy nie? Który typ według Coupera (1–8)?'), mapaCoupera({ przypisania: przyp }));
+      return h('div.stack', h('p.task-lead', 'Probabilistyczne czy nie? Który typ według Coupera (1–8)?'), mapaCoupera({ przypisania: przyp }));
     }
     case 'zrodla': {
       const przyp = {};
@@ -267,7 +267,7 @@ export function opisZadania(id, ctx) {
       const st = ctx.stan || {};
       if (st.pokaz?.projekt || Object.keys(st.galeria || {}).length) return null;
       return h('div.stack',
-        h('p.task-lead', 'W parach zaprojektujcie krótką ankietę. Strona prowadzi przez cztery kroki, a doktor pytań sprawdza pytania na bieżąco.'),
+        h('p.task-lead', 'Zaprojektujcie krótką ankietę. Strona prowadzi przez cztery kroki, a doktor pytań sprawdza pytania na bieżąco.'),
         h('ol.proj-kroki', [['Temat i cel', 'jeden z czterech tematów'], ['Dobór próby', 'i jak opiszecie jego ograniczenia'], ['Cztery pytania', 'nominalne, porządkowe, ilościowe, otwarte'], ['Kolejność bloków', 'od wstępu z RODO do metryczki']]
           .map(([t, o], i) => h('li', h('span.proj-kn', String(i + 1)), h('b', t), h('small', o)))),
         h('div.grid-4.proj-tematy', PROJEKT.tematy.map(t => h('div.result-card', h('p.eyebrow', 'Temat'), h('h3', t.t), h('p.muted', t.opis)))));
