@@ -151,11 +151,11 @@ export const EXCEL = {
   arkusze: [
     { id: 'a1', g: 'Arkusz 1', nazwa: 'Arkusz 1', temat: 'Błąd szacunku (USA 2016)',
       pytanie: 'Ile wynosi błąd szacunku w wyborach w USA 2016 przy 2,3 mln ankiet i ρ = −0,005? (komórka B25, w pkt proc.)',
-      wynik: 2.49, tol: 0.0101, fmt: 'dec', modul: true, ulamek: true,
+      wynik: 2.49, tol: 0.0101, fmt: 'dec', modul: true, ulamek: true, jedn: 'pkt proc.', przyklad: 'np. 1,23',
       wyjasnienie: '|ρ| · √((N − n) / n) · σ = 0,005 · √99 · 0,5 ≈ 0,0249, czyli ok. 2,49 pkt proc. Ponad 2 mln ankiet, a błąd jak w małej próbie losowej: decyduje ρ, a nie n.' },
     { id: 'a2n', g: 'Arkusz 2', nazwa: 'Arkusz 2', temat: 'n efektywne',
       pytanie: 'Efektywna liczebność próby n_eff = n / deff (komórka B31, zaokrąglij do całości)',
-      wynik: 242, tol: 1, fmt: 'liczba',
+      wynik: 242, tol: 1, fmt: 'liczba', jedn: 'osoby', przyklad: 'np. 150',
       wyjasnienie: 'Wagi: młodsi 0,4 / 0,75 ≈ 0,53, starsi 0,6 / 0,25 = 2,4. deff = 400 · 661,3 / 400² ≈ 1,65, więc n_eff = 400 / 1,65 ≈ 242. Ważenie kosztuje: 400 ankiet jest wartych tyle, co ok. 242 z próby bez wag.' },
     { id: 'a2w', g: 'Arkusz 2', nazwa: 'Arkusz 2', temat: 'Wpływ ważenia', typ: 'wybor',
       pytanie: 'Jak ważenie wpłynęło na wynik ankiety o pracy zdalnej w porównaniu z wynikiem przed ważeniem (50,0%)?',
@@ -165,7 +165,7 @@ export const EXCEL = {
         'C) Nie zmieniło wyniku, zmieniło tylko liczebność próby n_eff',
       ],
       wynik: 0,
-      wyjasnienie: 'Poprawna jest A. Młodsi (60% „tak”) to 75% ankiety, a tylko 40% populacji, więc dostają wagę 0,53; starsi (20% „tak”) dostają wagę 2,4. Po ważeniu: 144 / 400 = 36,0%, czyli o 14 pkt proc. mniej.' },
+      wyjasnienie: 'Młodsi (60% „tak”) to 75% ankiety, a tylko 40% populacji, więc dostają wagę 0,53; starsi (20% „tak”) dostają wagę 2,4. Po ważeniu: 144 / 400 = 36,0%, czyli o 14 pkt proc. mniej.' },
   ],
   wniosek: 'Ogromna próba z samoselekcją myli się jak mała próba losowa, a ważenie poprawia strukturę kosztem precyzji: deff rośnie, n_eff spada.',
 };

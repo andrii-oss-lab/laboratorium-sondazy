@@ -3,10 +3,10 @@
 import { polacz, maFirebase, POKOJ_RE, TS } from './store.js';
 import { DOMYSLNY_POKOJ, ASYSTENT_TIMEOUT_S } from './config.js';
 import { ETAPY, etap, etapLabel, LICZBY, KLASYFIKACJA, ZRODLA, OBCIAZENIE, FLAGI, EXCEL, KOLEJNOSC, kolejnoscPoprawna, AI_ANKIETA, QUIZ, COUPER, BLEDY, FORMULY, PROJEKT, quizId } from './content.js';
-import { h, $, clear, toast, ikona, pl, proc, calk, store as trwaly, kartaStore, debounce } from './ui.js';
+import { h, $, clear, toast, ikona, pl, proc, calk, store as trwaly, kartaStore, debounce, parsujLiczbe } from './ui.js';
 // W trybie demo sesja żyje w karcie (każda karta = osobny uczestnik), w trybie Firebase w przeglądarce.
 const store = maFirebase() ? trwaly : kartaStore;
-import { odsloniete, punkty, ranking, sprawdzExcel, punktyQuiz, trafieniaKolejnosci } from './wyniki.js';
+import { odsloniete, punkty, ranking, sprawdzExcel, wynikExcel, punktyQuiz, trafieniaKolejnosci } from './wyniki.js';
 import { wykresSymulacji } from './widoki.js';
 import { kafelek, pierscien, baner, listaRankingu, podium } from './quiz-ui.js';
 import { diagnozaPytania, kompletnosc, kartaProjektu, tekstBloku } from './projekt-ui.js';
@@ -515,19 +515,41 @@ const STAGES = {
       h('p.lead', 'Liczby sprawdzimy od razu. Odpowiedź na pytanie A/B/C i rozwiązanie pokażemy w omówieniu. Za każdy dobry wynik dostajesz punkty.'));
     const TEMATY = { 'Arkusz 1': 'Paradoks dużych danych: wybory w USA 2016', 'Arkusz 2': 'Ważenie i efekt schematu Kisha: sondaż o pracy zdalnej (n = 400)' };
     const pola = [];
+    const zleLiczby = {};
+    const jestLiczba = v => !String(v ?? '').trim() || Number.isFinite(parsujLiczbe(v));
+    // status pola liczbowego: najpierw błąd formatu, potem wynik sprawdzenia
+    const pokazStatus = id => {
+      const p = pola.find(x => x.a.id === id);
+      if (!p?.inp) return;
+      const r = zleLiczby[id] ? null : sprawdzExcel(id, (moje('excel') || {})[id]);
+      p.inp.setAttribute('aria-invalid', zleLiczby[id] ? 'true' : 'false');
+      p.st.className = `field-status ${zleLiczby[id] || r === false ? 'bad' : r === true ? 'ok' : ''}`;
+      clear(p.st, zleLiczby[id] ? [ikona('x'), ' to nie jest liczba'] : r === true ? [ikona('check'), ' dobrze'] : r === false ? [ikona('x'), ' jeszcze nie'] : '');
+    };
     for (const g of [...new Set(EXCEL.arkusze.map(a => a.g))]) {
       const pozycje = EXCEL.arkusze.filter(a => a.g === g).map(a => {
         const st = h('span.field-status', { id: `excel-${a.id}-st` });
-        const wyj = h('p.note', { hidden: true });
+        const wyj = h('div.sheet-answer', { hidden: true });
         if (a.typ === 'wybor') {
           const fs = radio(`excel-${a.id}`, a.opcje, i => zapisz('excel', { [a.id]: i }), { legend: a.pytanie });
           pola.push({ a, fs, st, wyj });
           return h('div.field.sheet-field.sheet-choice', h('p.sheet-q', a.pytanie), fs, st, wyj);
         }
-        const inp = h('input', { inputmode: 'decimal', autocomplete: 'off', id: `excel-${a.id}`, 'aria-describedby': `excel-${a.id}-st`,
-          onchange: e => zapisz('excel', { [a.id]: e.target.value.trim() || null }) });
+        const inp = h('input', { inputmode: 'decimal', autocomplete: 'off', id: `excel-${a.id}`, placeholder: a.przyklad || 'liczba',
+          'aria-describedby': `excel-${a.id}-hint excel-${a.id}-st`,
+          oninput: e => { zleLiczby[a.id] = !jestLiczba(e.target.value); pokazStatus(a.id); },
+          onchange: e => {
+            const v = e.target.value.trim();
+            zleLiczby[a.id] = !jestLiczba(v);
+            // zapisujemy tylko liczbę; tekst typu „asd” nie trafia do wyników
+            if (!zleLiczby[a.id]) zapisz('excel', { [a.id]: v || null });
+            else zapisz('excel', { [a.id]: null });
+            pokazStatus(a.id);
+          } });
         pola.push({ a, inp, st, wyj });
-        return h('div.field.sheet-field', h('label', { for: `excel-${a.id}` }, a.pytanie), h('div.inline', inp, st), wyj);
+        return h('div.field.sheet-field', h('label', { for: `excel-${a.id}` }, a.pytanie),
+          h('p.field-hint', { id: `excel-${a.id}-hint` }, 'Wpisz samą liczbę, z przecinkiem albo kropką.'),
+          h('div.inline', inp, st), wyj);
       });
       const temat = TEMATY[g];
       body.append(h('section.card.sheet',
@@ -540,7 +562,6 @@ const STAGES = {
     const fx = formulyKrokPoKroku(FORMULY);
     let fxJawne = null;
     body.append(fx.el, h('div.actions', pokaz), kalk);
-    const wynikTekst = a => a.typ === 'wybor' ? '' : `Wynik: ${a.fmt === 'proc' ? pl(a.wynik, 1) + '%' : a.fmt === 'dec' ? pl(a.wynik, 2) : calk(a.wynik)}. `;
     return {
       update() {
         const m = moje('excel') || {};
@@ -557,12 +578,14 @@ const STAGES = {
             clear(st, j ? (r ? [ikona('check'), ' dobrze'] : r === false ? [ikona('x'), ' źle'] : '') : (wyb != null ? 'zapisano' : ''));
             st.className = `field-status ${j && r === true ? 'ok' : j && r === false ? 'bad' : ''}`;
           } else {
-            if (document.activeElement !== inp) inp.value = m[a.id] ?? '';
-            st.className = `field-status ${r === true ? 'ok' : r === false ? 'bad' : ''}`;
-            clear(st, r === true ? [ikona('check'), ' dobrze'] : r === false ? [ikona('x'), ' jeszcze nie'] : '');
+            if (document.activeElement !== inp && !zleLiczby[a.id]) inp.value = m[a.id] ?? '';
+            pokazStatus(a.id);
           }
           wyj.hidden = !j;
-          if (j) clear(wyj, wynikTekst(a), wzor(a.wyjasnienie));
+          if (j) clear(wyj,
+            h('p.sheet-answer-head', h('span.sheet-answer-label', a.typ === 'wybor' ? 'Poprawna odpowiedź' : 'Poprawny wynik'),
+              h('strong.sheet-answer-val', wynikExcel(a))),
+            h('p.sheet-answer-why', h('b', 'Jak to policzyć: '), wzor(a.wyjasnienie)));
         }
         if (pokaz) pokaz.hidden = j;
         if (j !== fxJawne) { fxJawne = j; fx.ustaw(j); }

@@ -2,7 +2,7 @@
 // przeglądarki, więc nikt nie może sobie dopisać punktów w bazie.
 
 import { LICZBY, KLASYFIKACJA, ZRODLA, FLAGI, EXCEL, QUIZ, AI_ANKIETA, kolejnoscPoprawna, quizId, PKT } from './content.js';
-import { parsujLiczbe } from './ui.js';
+import { parsujLiczbe, pl, calk } from './ui.js';
 
 export const odsloniete = (stan, zad, item) => {
   const o = stan?.odsloniete?.[zad];
@@ -22,6 +22,11 @@ export const sprawdzExcel = (id, wartosc) => {
   if (a.modul) kandydaci = kandydaci.map(Math.abs);
   return kandydaci.some(x => Math.abs(x - a.wynik) <= a.tol);
 };
+
+// poprawny wynik zadania z Excela do pokazania w omówieniu: liczba z jednostką albo litera odpowiedzi
+export const wynikExcel = a => a.typ === 'wybor'
+  ? String(a.opcje?.[a.wynik] ?? '').slice(0, 1)
+  : `${a.fmt === 'proc' ? pl(a.wynik, 1) + '%' : a.fmt === 'dec' ? pl(a.wynik, 2) : calk(a.wynik)}${a.jedn ? ' ' + a.jedn : ''}`;
 
 export const punktyQuiz = (ans, start, czas) => {
   if (!ans || ans.a == null) return 0;

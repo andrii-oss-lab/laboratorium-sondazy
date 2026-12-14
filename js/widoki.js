@@ -3,7 +3,7 @@
 
 import { h, slupki, pl, proc, calk, ikona, qrSvg, linkUczestnika } from './ui.js';
 import { LICZBY, KLASYFIKACJA, ZRODLA, OBCIAZENIE, FLAGI, EXCEL, AI_ANKIETA, QUIZ, COUPER, BLEDY, PROJEKT, quizId } from './content.js';
-import { odsloniete, ranking, rozklad, sprawdzExcel, punktyQuiz } from './wyniki.js';
+import { odsloniete, ranking, rozklad, sprawdzExcel, wynikExcel, punktyQuiz } from './wyniki.js';
 import { kartaProjektu, kompletnosc } from './projekt-ui.js';
 import { PRAWDA } from './sim.js';
 import { scenaQuizu } from './quiz-ui.js';
@@ -116,7 +116,7 @@ const WIDOKI = {
       h('section.result-card',
         h('h3', jawne ? 'Co pokazał Excel' : 'Najszybsze osoby'),
         jawne
-          ? h('ul.plain', EXCEL.arkusze.map(a => h('li', h('b', `${a.temat}: `), wzor(a.wyjasnienie))), h('li.strong', EXCEL.wniosek))
+          ? h('ul.plain', EXCEL.arkusze.map(a => h('li', h('b', `${a.temat}: `), h('strong.ans-val', wynikExcel(a)), h('br'), wzor(a.wyjasnienie))), h('li.strong', EXCEL.wniosek))
           : h('ol.leader', gotowi.map(g => h('li', h('span', g.nick), h('span', `${g.ok}/${widoczne.length}`))))));
   },
 
