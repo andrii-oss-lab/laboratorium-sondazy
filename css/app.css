@@ -473,6 +473,9 @@ body.screen { background: #fff; }
 .sheet-field label { font-weight: 500; color: var(--soft); font-size: 15px; }
 .sheet-field input { max-width: 200px; }
 .sheet-field .note { margin: 4px 0 0; }
+.sheet-choice { grid-column: 1 / -1; }
+.sheet-q { margin: 0 0 6px; font-weight: 500; color: var(--soft); font-size: 15px; }
+.sheet-choice .field-status { display: inline-flex; margin-top: 4px; }
 .task-lead { font-size: 18px; color: var(--soft); margin: 0 0 14px; }
 .screen .task-lead { font-size: 24px; }
 .screen-view > .stack, .screen-view > .task-lead { margin-bottom: 18px; }
