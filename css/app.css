@@ -984,6 +984,10 @@ button.tile:focus-visible { outline-color: #17231F; }
 .tf-box small { opacity: 1; color: var(--soft); }
 .screen .tf-stage { height: 160px; }
 .p-nav { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.p-share { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin: 10px 0 6px; }
+.p-share-on { margin: 0; display: flex; align-items: center; gap: 6px; color: var(--green-d); font-weight: 600; font-size: 14px; }
+.p-list li.live:not(.current) .p-stage { border-color: var(--amber); }
+.p-flags .chip.live { font-size: 11px; padding: 1px 7px; }
 /* Odpowiedzi nie łamią słów w środku: na wąskim ekranie przechodzą do jednej kolumny */
 .opt-text { overflow-wrap: break-word; }
 @media (max-width: 480px) { .choices:not(.big) { grid-template-columns: 1fr; } }
