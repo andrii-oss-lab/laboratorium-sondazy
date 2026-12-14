@@ -348,8 +348,10 @@ p.good { background: var(--mint); padding: 10px 12px; border-radius: 8px; color:
 .chip-btn:hover { border-color: var(--green); color: var(--green-d); }
 .chips[hidden] { display: none; }
 /* pierwiastek w odpowiedziach asystenta: kreska nad całym wyrażeniem */
-.sqrt { white-space: nowrap; }
-.sqrt .rad { border-top: 1.5px solid currentColor; padding: 1px 2px 0; margin-left: 1px; }
+.sqrt { display: inline-flex; white-space: nowrap; margin: 0 .05em; }
+.sqrt .rad { align-self: baseline; border-top: .075em solid currentColor; padding: .06em .1em 0 .04em; }
+.sqrt .rad-z { flex: none; align-self: stretch; width: .5em; height: auto; overflow: visible; }
+.sqrt .rad-z path { fill: none; stroke: currentColor; stroke-width: .075em; stroke-linejoin: round; stroke-linecap: round; }
 .chat-form { display: flex; gap: 8px; align-items: flex-end; }
 .chat-form textarea { min-height: 44px; }
 .chat-form .btn { flex: none; padding: 0 14px; }
@@ -707,7 +709,7 @@ body.screen { background: #FFFFFF; }
 
 /* formuły krok po kroku (zadanie 7) */
 .fx-list { display: grid; gap: 14px; }
-.fx { border-top: 1px solid var(--line); padding-top: 12px; }
+.fx { border-top: 1px solid var(--line); padding-top: 12px; min-width: 0; }
 .fx:first-child { border-top: 0; padding-top: 0; }
 .fx-name { margin: 0 0 6px; }
 .fx-eq { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 22px; }
@@ -716,13 +718,15 @@ body.screen { background: #FFFFFF; }
 .fx-t[aria-pressed=true] { background: var(--green); border-color: var(--green); color: #fff; }
 .fx-t.wynik { border-style: dashed; }
 .fx-op { color: var(--muted); font-size: 22px; padding: 0 2px; }
-.fx-t sub { font-size: .62em; }
+.fx-t sub, .fx-t sup, .fx-info sub, .fx-info sup { font-size: .62em; line-height: 0; }
+.subsup { display: inline-flex; flex-direction: column; vertical-align: .72em; font-size: .62em; line-height: 1.02; margin-left: .05em; }
+.subsup sup, .subsup sub { font-size: 1em; vertical-align: baseline; line-height: inherit; }
 .fx-info:empty { display: none; }
 .fx-info { margin-top: 10px; font-size: 15px; background: var(--surface-2); border-radius: 10px; padding: 10px 14px; min-height: 46px; }
 .fx-info b { color: var(--green-d); }
 .fx-info .fx-val { display: block; margin-top: 4px; font-weight: 600; color: var(--ink); }
 .fx-excel { margin: 8px 0 0; font-size: 14px; color: var(--soft); }
-.fx-excel code { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+.fx-excel code { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; overflow-wrap: anywhere; word-break: break-all; }
 
 /* ───────────── Quiz w stylu teleturnieju (js/quiz-ui.js) ───────────── */
 .game { --g-bg: #10241F; --g-ink: #F3F6F4; --g-soft: #A9BDB5; background: var(--g-bg); color: var(--g-ink); border-radius: 20px; padding: 22px; position: relative; overflow: hidden; }
