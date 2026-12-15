@@ -211,11 +211,14 @@ class Asystent:
         self.dziala = True
         self.p = lambda s: f"pokoje/{pokoj}/{s}"
 
-    def instrukcja(self, etap):
+    def instrukcja(self, etap, pytanie=""):
         """Zasady i wiedza, potem bieżące zadanie, a na końcu krótkie przypomnienie zasad."""
         system = self.kontekst.get("ogolne", "")
         if etap != "ogolne" and self.kontekst.get(etap):
             system += f"\n\nBIEŻĄCY ETAP ZAJĘĆ:\n{self.kontekst[etap]}"
+        # pytanie o Excel zadane na innym etapie (np. z przycisku „Podpowiedź” w trybie samodzielnym)
+        if etap != "excel" and self.kontekst.get("excel") and re.search(r"excel|arkusz", pytanie, re.I):
+            system += f"\n\nZADANIE 4B W EXCELU (uczestnik pyta o nie):\n{self.kontekst['excel']}"
         if self.kontekst.get("przypomnienie"):
             system += f"\n\n{self.kontekst['przypomnienie']}"
         return system
@@ -270,7 +273,7 @@ class Asystent:
 
     def odpowiedz(self, id_, pyt):
         etap = pyt.get("etap") or "ogolne"
-        system = self.instrukcja(etap)
+        system = self.instrukcja(etap, str(pyt.get("tekst", "")))
         wiadomosci = [{"role": "system", "content": system}] + self.historia(pyt.get("uid"), id_) + \
                      [{"role": "user", "content": str(pyt.get("tekst", ""))[:500]}]
         sciezka = self.p(f"asystent/{id_}")
